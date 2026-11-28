@@ -1,44 +1,34 @@
-# Виртуальное окружение (не грузим в Git)
+# Dependencies & build output
+node_modules/
+dist/
+.astro/
+.vercel/
+.output/
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Python (research/)
 venv/
 .venv/
-env/
-
-# Кэш Python
 __pycache__/
 *.pyc
-*.pyo
 
-# Vercel
-.vercel/
-
-# Данные и большие файлы
+# Личные данные учеников и сырые отчёты — НИКОГДА не коммитить
+research/private/
+research/archive/
 *.xlsx
 *.pdf
 *.zip
 *.pkl
 
-# Артефакты анализа (генерируются скриптами)
-mapping_review.csv
-mapping_review.html
-mapping_review.txt
-best_config.json
-
-# Файлы VS Code (личные настройки)
-.vscode/
-
-# Файлы операционной системы
-.DS_Store
-Thumbs.db
-
-# API токены (на случай если случайно появятся)
-.env
-.env.local
-
-.vercel
-.env*
-
-# Личные данные учеников (пароли, почты, ссылки на отчёты) — НИКОГДА не коммитить
-data_gallup_raw.csv
-data_psychometry_raw.csv
-gallup_links.json
-raw_data/
+# Claude Code worktrees
+.claude/worktrees/

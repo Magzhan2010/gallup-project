@@ -1,0 +1,37 @@
+---
+import Logo from '@/components/Logo.astro';
+import { NAV, SITE } from '@/config/site';
+const year = new Date().getFullYear();
+---
+
+<footer class="bg-ink-900 text-white">
+  <div class="container grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr]">
+    <div class="max-w-sm">
+      <Logo inverted />
+      <p class="mt-5 text-sm leading-relaxed text-white/60">
+        Цифровая платформа развития учеников {SITE.school}: сильные стороны, портфолио, цели и путь к поступлению.
+      </p>
+    </div>
+
+    <nav aria-label="Разделы">
+      <p class="text-xs font-semibold uppercase tracking-[0.14em] text-white/40">Платформа</p>
+      <ul class="mt-4 space-y-2.5 text-sm">
+        {NAV.map((item) => <li><a class="text-white/75 transition hover:text-white" href={item.href}>{item.label}</a></li>)}
+        <li><a class="text-white/75 transition hover:text-white" href="/strengths">Тест сильных сторон</a></li>
+      </ul>
+    </nav>
+
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.14em] text-white/40">Разработка</p>
+      <p class="mt-4 font-display text-base font-semibold">Developed by {SITE.developer.name}</p>
+      <p class="mt-1 text-sm text-white/60">{SITE.developer.role}</p>
+    </div>
+  </div>
+
+  <div class="border-t border-white/10">
+    <div class="container flex flex-col gap-2 py-5 text-xs text-white/45 sm:flex-row sm:items-center sm:justify-between">
+      <p>© {year} {SITE.school}. {SITE.name}.</p>
+      <p>Все права защищены.</p>
+    </div>
+  </div>
+</footer>

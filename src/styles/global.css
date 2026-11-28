@@ -1,0 +1,72 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --header-h: 68px;
+  }
+  html {
+    @apply scroll-smooth bg-paper text-ink antialiased;
+    scroll-padding-top: calc(var(--header-h) + 16px);
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply min-h-screen font-sans text-[15px] leading-relaxed sm:text-base;
+    font-feature-settings: 'ss01', 'cv11';
+  }
+  h1, h2, h3 {
+    @apply font-display tracking-tight text-ink;
+    text-wrap: balance;
+  }
+  p { text-wrap: pretty; }
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand ring-offset-2 ring-offset-paper;
+  }
+  ::selection { @apply bg-brand-100 text-ink; }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-xl px-5 py-3 text-[15px] font-semibold transition duration-150 disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary { @apply bg-brand text-white shadow-[0_6px_16px_-6px_rgba(47,96,218,.6)] hover:bg-ink-700 active:translate-y-px; }
+  .btn-dark { @apply bg-ink text-white hover:bg-ink-700 active:translate-y-px; }
+  .btn-ghost { @apply border border-line bg-white text-ink hover:border-ink/25 hover:bg-paper; }
+  .btn-lg { @apply px-6 py-3.5 text-base; }
+
+  .card { @apply rounded-2xl border border-line bg-white shadow-card; }
+  .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.14em] text-brand; }
+  .badge { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold; }
+  .badge-live { @apply bg-strat-soft text-ok; }
+  .badge-soon { @apply bg-paper text-muted ring-1 ring-inset ring-line; }
+
+  .section { @apply py-20 sm:py-28; }
+  .section-title { @apply text-3xl font-bold sm:text-4xl lg:text-[44px] lg:leading-[1.1]; }
+  .lead { @apply text-lg text-muted; }
+
+  .bg-grid {
+    background-image:
+      linear-gradient(to right, rgba(20, 37, 79, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(20, 37, 79, 0.05) 1px, transparent 1px);
+    background-size: 40px 40px;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 40%, transparent 100%);
+  }
+}
+
+/* Domain colour variables. Outside @layer on purpose: class names are built
+   dynamically (`d-${domain}`), so Tailwind must not purge them. */
+.d-executing { --dc: theme('colors.exec.DEFAULT'); --dc-soft: theme('colors.exec.soft'); }
+.d-influencing { --dc: theme('colors.infl.DEFAULT'); --dc-soft: theme('colors.infl.soft'); }
+.d-relationship { --dc: theme('colors.rel.DEFAULT'); --dc-soft: theme('colors.rel.soft'); }
+.d-strategic { --dc: theme('colors.strat.DEFAULT'); --dc-soft: theme('colors.strat.soft'); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

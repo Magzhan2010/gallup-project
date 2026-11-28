@@ -1,0 +1,242 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Icon, { type IconName } from '@/components/Icon.astro';
+import ProductPreview from '@/components/landing/ProductPreview.astro';
+import { SITE } from '@/config/site';
+
+interface Module {
+  icon: IconName;
+  title: string;
+  text: string;
+  points: string[];
+  status: 'live' | 'soon';
+  href?: string;
+  accent: string;
+  wide?: boolean;
+}
+
+const modules: Module[] = [
+  {
+    icon: 'sparkles',
+    title: 'Сильные стороны',
+    text: 'Тест из 200 пар утверждений показывает порядок 34 талантов и четыре домена: как ты действуешь, влияешь, строишь отношения и думаешь.',
+    points: ['Результат сразу после теста', 'Топ-5 и все 34 таланта', 'Прогресс сохраняется'],
+    status: 'live',
+    href: '/strengths',
+    accent: 'bg-brand-50 text-brand',
+    wide: true,
+  },
+  {
+    icon: 'folder',
+    title: 'Портфолио',
+    text: 'Олимпиады, проекты, сертификаты и волонтёрство — в одном месте, с подтверждающими файлами.',
+    points: ['Ссылка для вузов', 'Экспорт в PDF'],
+    status: 'soon',
+    accent: 'bg-infl-soft text-infl',
+  },
+  {
+    icon: 'target',
+    title: 'Цели и план развития',
+    text: 'Личные цели на четверть и год, шаги к ним и заметки ментора.',
+    points: ['Цели и чек-листы', 'Связь с сильными сторонами'],
+    status: 'soon',
+    accent: 'bg-strat-soft text-strat',
+  },
+  {
+    icon: 'graduation',
+    title: 'Карьера и поступление',
+    text: 'Список университетов, требования, дедлайны и готовность заявки.',
+    points: ['Дедлайны и напоминания', 'Статус каждой заявки'],
+    status: 'soon',
+    accent: 'bg-exec-soft text-exec',
+  },
+  {
+    icon: 'chart',
+    title: 'Кабинет ментора',
+    text: 'Career developer видит весь поток: профили, прогресс и тех, кому нужна помощь.',
+    points: ['Профили класса', 'Команды по доменам'],
+    status: 'soon',
+    accent: 'bg-rel-soft text-rel',
+  },
+];
+
+const steps = [
+  { n: '01', title: 'Узнай себя', text: 'Пройди тест и посмотри, какие таланты у тебя сильнее всего.' },
+  { n: '02', title: 'Собери историю', text: 'Добавляй достижения, проекты и сертификаты по мере их появления.' },
+  { n: '03', title: 'Построй план', text: 'Вместе с ментором поставь цели, опираясь на сильные стороны.' },
+  { n: '04', title: 'Поступай', text: 'Готовое портфолио и чек-лист заявки к нужному дедлайну.' },
+];
+
+const audience: { icon: IconName; title: string; points: string[] }[] = [
+  {
+    icon: 'compass',
+    title: 'Ученикам',
+    points: ['Понять свои сильные стороны', 'Хранить достижения в одном месте', 'Видеть путь к поступлению'],
+  },
+  {
+    icon: 'users',
+    title: 'Менторам и кураторам',
+    points: ['Профиль каждого ученика', 'Командная работа на основе талантов', 'Прогресс по целям и заявкам'],
+  },
+  {
+    icon: 'school',
+    title: 'Школе',
+    points: ['Единая система развития', 'Данные для решений', 'Сильные заявки выпускников'],
+  },
+];
+---
+
+<BaseLayout>
+  <!-- ============ HERO ============ -->
+  <section class="relative overflow-hidden">
+    <div class="bg-grid pointer-events-none absolute inset-0 -z-10"></div>
+    <div class="container grid items-center gap-14 pb-20 pt-14 sm:pt-20 lg:grid-cols-[1.05fr_1fr] lg:pb-28">
+      <div class="animate-rise">
+        <span class="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink shadow-card">
+          <img src="/logo-mark.png" alt="" class="h-4 w-4" />
+          {SITE.school}
+        </span>
+        <h1 class="mt-6 text-[38px] font-bold leading-[1.08] sm:text-5xl lg:text-[58px]">
+          Путь каждого ученика — <span class="text-brand">в&nbsp;одном месте</span>
+        </h1>
+        <p class="lead mt-6 max-w-xl">
+          {SITE.name} — платформа развития учеников {SITE.schoolShort}. Сильные стороны, портфолио,
+          цели и подготовка к поступлению — от первого теста до заявки в университет.
+        </p>
+        <div class="mt-9 flex flex-col gap-3 sm:flex-row">
+          <a href="/strengths" class="btn btn-primary btn-lg">
+            Начать с теста сильных сторон <Icon name="arrowRight" size={18} />
+          </a>
+          <a href="#modules" class="btn btn-ghost btn-lg">Что умеет платформа</a>
+        </div>
+        <ul class="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
+          <li class="flex items-center gap-2"><Icon name="check" size={16} class="text-ok" /> Бесплатно для учеников</li>
+          <li class="flex items-center gap-2"><Icon name="check" size={16} class="text-ok" /> Работает с телефона</li>
+          <li class="flex items-center gap-2"><Icon name="check" size={16} class="text-ok" /> На русском языке</li>
+        </ul>
+      </div>
+      <div class="animate-rise [animation-delay:120ms]">
+        <ProductPreview />
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ MODULES ============ -->
+  <section id="modules" class="section border-t border-line bg-white">
+    <div class="container">
+      <div class="max-w-2xl">
+        <p class="eyebrow">Возможности</p>
+        <h2 class="section-title mt-3">Всё, что нужно для развития и поступления</h2>
+        <p class="lead mt-4">Платформа растёт по модулям. Тест сильных сторон уже работает, остальные разделы появляются по плану.</p>
+      </div>
+
+      <div class="mt-14 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {
+          modules.map((m) => {
+            const Tag = m.href ? 'a' : 'div';
+            return (
+              <Tag
+                href={m.href}
+                class:list={[
+                  'card group relative flex flex-col p-6 transition',
+                  m.wide && 'lg:col-span-2 lg:row-span-1',
+                  m.href && 'hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lift',
+                ]}
+              >
+                <div class="flex items-start justify-between">
+                  <span class:list={['grid h-11 w-11 place-items-center rounded-xl', m.accent]}>
+                    <Icon name={m.icon} size={22} />
+                  </span>
+                  {m.status === 'live' ? (
+                    <span class="badge badge-live"><span class="h-1.5 w-1.5 rounded-full bg-ok" />Доступно</span>
+                  ) : (
+                    <span class="badge badge-soon">Скоро</span>
+                  )}
+                </div>
+                <h3 class="mt-5 text-lg font-semibold">{m.title}</h3>
+                <p class="mt-2 text-[15px] text-muted">{m.text}</p>
+                <ul class="mt-5 flex flex-wrap gap-2">
+                  {m.points.map((p) => (
+                    <li class="rounded-lg bg-paper px-2.5 py-1 text-xs font-medium text-ink/80">{p}</li>
+                  ))}
+                </ul>
+                {m.href && (
+                  <span class="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-brand">
+                    Пройти тест <Icon name="arrowRight" size={16} class="transition group-hover:translate-x-0.5" />
+                  </span>
+                )}
+              </Tag>
+            );
+          })
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HOW IT WORKS ============ -->
+  <section id="how" class="section bg-ink-800 text-white">
+    <div class="container">
+      <div class="max-w-2xl">
+        <p class="eyebrow text-brand-500">Как это работает</p>
+        <h2 class="section-title mt-3 text-white">От «кто я?» до заявки в университет</h2>
+      </div>
+      <ol class="mt-14 grid gap-px overflow-hidden rounded-2xl bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
+        {
+          steps.map((s) => (
+            <li class="bg-ink-800 p-7">
+              <span class="font-display text-sm font-semibold text-brand-500">{s.n}</span>
+              <h3 class="mt-4 text-xl font-semibold text-white">{s.title}</h3>
+              <p class="mt-2 text-[15px] text-white/65">{s.text}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <!-- ============ AUDIENCE ============ -->
+  <section id="audience" class="section">
+    <div class="container">
+      <div class="max-w-2xl">
+        <p class="eyebrow">Для кого</p>
+        <h2 class="section-title mt-3">Одна платформа — три точки зрения</h2>
+      </div>
+      <div class="mt-14 grid gap-4 md:grid-cols-3">
+        {
+          audience.map((a) => (
+            <div class="card p-7">
+              <span class="grid h-11 w-11 place-items-center rounded-xl bg-ink text-white">
+                <Icon name={a.icon} size={22} />
+              </span>
+              <h3 class="mt-5 text-lg font-semibold">{a.title}</h3>
+              <ul class="mt-4 space-y-3">
+                {a.points.map((p) => (
+                  <li class="flex gap-2.5 text-[15px] text-muted">
+                    <Icon name="check" size={18} class="mt-0.5 shrink-0 text-brand" />
+                    {p}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CTA ============ -->
+  <section class="pb-24">
+    <div class="container">
+      <div class="relative overflow-hidden rounded-3xl bg-brand px-7 py-14 text-white sm:px-14">
+        <img src="/logo-mark.png" alt="" class="pointer-events-none absolute -right-10 -top-6 h-72 w-72 opacity-[0.12] brightness-0 invert" />
+        <div class="relative max-w-xl">
+          <h2 class="text-3xl font-bold text-white sm:text-4xl">Начни с главного — узнай свои сильные стороны</h2>
+          <p class="mt-4 text-white/80">200 пар утверждений, около 30–40 минут. Можно прерваться и продолжить позже.</p>
+          <a href="/strengths" class="btn btn-lg mt-8 bg-white text-ink hover:bg-brand-50">
+            Пройти тест <Icon name="arrowRight" size={18} />
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,22 @@
+---
+import { SITE } from '@/config/site';
+
+interface Props {
+  size?: 'sm' | 'md';
+  inverted?: boolean;
+}
+const { size = 'md', inverted = false } = Astro.props;
+const box = size === 'sm' ? 'h-8 w-8' : 'h-9 w-9';
+---
+
+<a href="/" class="group inline-flex items-center gap-2.5" aria-label={`${SITE.name} — на главную`}>
+  <span class:list={[box, 'grid place-items-center rounded-xl', inverted ? 'bg-white' : 'bg-white ring-1 ring-line']}>
+    <img src="/logo-mark.png" alt="" width="512" height="512" class="h-[72%] w-[72%] object-contain" />
+  </span>
+  <span class="flex flex-col leading-none">
+    <span class:list={['font-display text-[15px] font-semibold tracking-tight', inverted ? 'text-white' : 'text-ink']}>
+      {SITE.name}
+    </span>
+    <span class:list={['mt-1 text-[11px] font-medium', inverted ? 'text-white/60' : 'text-muted']}>{SITE.school}</span>
+  </span>
+</a>
