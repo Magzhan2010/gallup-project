@@ -12,7 +12,7 @@ const { compact = false } = Astro.props;
   class="sticky top-0 z-40 border-b border-transparent bg-paper/85 backdrop-blur-md transition-colors data-[scrolled=true]:border-line"
   data-header
 >
-  <div class="container flex h-[var(--header-h)] items-center justify-between gap-6">
+  <div class="container flex h-[var(--header-h)] items-center justify-between gap-4">
     <Logo />
 
     {
@@ -28,24 +28,91 @@ const { compact = false } = Astro.props;
     }
 
     <div class="flex items-center gap-2">
-      <slot name="actions">
-        {
-          compact ? (
-            <span class="text-sm font-medium text-muted" data-header-status />
-          ) : (
-            <a href="/strengths" class="btn btn-dark px-4 py-2.5 text-sm">
-              Пройти тест
-            </a>
-          )
-        }
-      </slot>
+      {
+        compact ? (
+          <span class="hidden text-sm font-medium text-muted sm:inline" data-header-status />
+        ) : (
+          <a href="/strengths" class="btn btn-dark hidden px-4 py-2.5 text-sm sm:inline-flex">
+            Пройти тест
+          </a>
+        )
+      }
+
+      <!-- Account: filled in on the client once the session is known -->
+      <a href="/login" class="btn btn-ghost px-4 py-2.5 text-sm" data-auth-login hidden>Войти</a>
+
+      <details class="relative" data-auth-menu hidden>
+        <summary
+          class="flex cursor-pointer list-none items-center gap-2 rounded-xl border border-line bg-white py-1.5 pl-1.5 pr-3 text-sm font-semibold transition hover:border-ink/25 [&::-webkit-details-marker]:hidden"
+          aria-label="Меню аккаунта"
+        >
+          <span class="grid h-7 w-7 place-items-center rounded-lg bg-ink text-xs font-bold text-white" data-auth-initials>•</span>
+          <span class="hidden max-w-[140px] truncate sm:inline" data-auth-name></span>
+        </summary>
+        <div class="card absolute right-0 mt-2 w-60 p-2 shadow-lift">
+          <div class="border-b border-line px-3 pb-3 pt-2">
+            <p class="truncate text-sm font-semibold" data-auth-fullname></p>
+            <p class="text-xs text-muted" data-auth-role></p>
+          </div>
+          <nav class="py-1 text-sm">
+            <a href="/me" class="block rounded-lg px-3 py-2 hover:bg-paper">Мой кабинет</a>
+            <a href="/strengths" class="block rounded-lg px-3 py-2 hover:bg-paper">Тест сильных сторон</a>
+            <a href="/admin" class="block rounded-lg px-3 py-2 hover:bg-paper" data-auth-staff hidden>Ученики</a>
+          </nav>
+          <button type="button" class="w-full rounded-lg px-3 py-2 text-left text-sm text-bad hover:bg-paper" data-auth-signout>
+            Выйти
+          </button>
+        </div>
+      </details>
     </div>
   </div>
 </header>
 
 <script>
+  import { getProfile, initials, isConfigured, ROLE_LABEL, signOut } from '@/lib/supabase';
+
   const header = document.querySelector<HTMLElement>('[data-header]');
   const onScroll = () => header?.setAttribute('data-scrolled', String(window.scrollY > 4));
   onScroll();
   window.addEventListener('scroll', onScroll, { passive: true });
+
+  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel);
+
+  async function renderAccount() {
+    const login = $('[data-auth-login]');
+    const menu = $<HTMLDetailsElement>('[data-auth-menu]');
+    if (!login || !menu || !isConfigured()) return;
+    const profile = await getProfile();
+    if (!profile) {
+      login.hidden = location.pathname === '/login';
+      return;
+    }
+    const name = profile.full_name || 'Без имени';
+    $('[data-auth-initials]')!.textContent = initials(name);
+    $('[data-auth-name]')!.textContent = name.split(' ')[0] ?? name;
+    $('[data-auth-fullname]')!.textContent = name;
+    $('[data-auth-role]')!.textContent = [ROLE_LABEL[profile.role], profile.grade].filter(Boolean).join(' · ');
+    $('[data-auth-staff]')!.hidden = profile.role === 'student';
+    menu.hidden = false;
+  }
+
+  document.addEventListener('click', async (e) => {
+    const target = e.target as Element;
+    if (target.closest('[data-auth-signout]')) {
+      await signOut();
+      location.href = '/';
+      return;
+    }
+    const menu = document.querySelector<HTMLDetailsElement>('[data-auth-menu]');
+    if (menu?.open && !target.closest('[data-auth-menu]')) menu.open = false;
+  });
+  document.addEventListener('keydown', (e) => {
+    const menu = document.querySelector<HTMLDetailsElement>('[data-auth-menu]');
+    if (e.key === 'Escape' && menu?.open) {
+      menu.open = false;
+      menu.querySelector('summary')?.focus();
+    }
+  });
+
+  void renderAccount();
 </script>

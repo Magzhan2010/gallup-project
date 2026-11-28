@@ -1,0 +1,94 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { SITE } from '@/config/site';
+---
+
+<BaseLayout title="Вход" description={`Вход в ${SITE.name}`} compact>
+  <section class="relative overflow-hidden">
+    <div class="bg-grid pointer-events-none absolute inset-0 -z-10"></div>
+    <div class="container flex min-h-[calc(100vh-var(--header-h)-1px)] items-center justify-center py-16">
+      <div class="w-full max-w-[420px] animate-rise">
+        <div class="text-center">
+          <img src="/logo-mark.png" alt="" width="56" height="56" class="mx-auto h-14 w-14" />
+          <h1 class="mt-6 text-3xl font-bold">Вход в {SITE.name}</h1>
+          <p class="mt-2 text-muted">Используй email и пароль, которые выдал career developer.</p>
+        </div>
+
+        <form class="card mt-8 space-y-5 p-6 sm:p-7" data-login-form novalidate>
+          <label class="block">
+            <span class="text-sm font-semibold">Email</span>
+            <input type="email" name="email" autocomplete="username" inputmode="email" required class="field mt-2" placeholder="name@example.com" />
+          </label>
+          <label class="block">
+            <span class="flex items-center justify-between text-sm font-semibold">
+              Пароль
+              <button type="button" class="text-xs font-medium text-brand hover:underline" data-toggle-password>Показать</button>
+            </span>
+            <input type="password" name="password" autocomplete="current-password" required minlength="6" class="field mt-2" />
+          </label>
+
+          <p class="rounded-xl bg-infl-soft px-4 py-3 text-sm text-bad" data-login-error role="alert" hidden></p>
+
+          <button type="submit" class="btn btn-primary btn-lg w-full" data-login-submit>Войти</button>
+        </form>
+
+        <p class="mt-6 text-center text-sm text-muted">
+          Нет аккаунта или забыл пароль? Обратись к career developer’у школы.
+        </p>
+        <p class="mt-2 text-center text-sm">
+          <a href="/strengths" class="font-semibold text-brand hover:underline">Пройти тест без входа</a>
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+
+<script>
+  import { getSession, isConfigured, safeNext, signIn } from '@/lib/supabase';
+
+  const form = document.querySelector<HTMLFormElement>('[data-login-form]')!;
+  const error = document.querySelector<HTMLElement>('[data-login-error]')!;
+  const submit = document.querySelector<HTMLButtonElement>('[data-login-submit]')!;
+  const next = safeNext(new URLSearchParams(location.search).get('next'));
+
+  const showError = (msg: string) => {
+    error.textContent = msg;
+    error.hidden = false;
+  };
+
+  if (!isConfigured()) {
+    showError('Вход временно недоступен: платформа ещё настраивается.');
+    submit.disabled = true;
+  } else {
+    void getSession().then((s) => {
+      if (s) location.replace(next);
+    });
+  }
+
+  document.querySelector('[data-toggle-password]')?.addEventListener('click', (e) => {
+    const input = form.elements.namedItem('password') as HTMLInputElement;
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    (e.currentTarget as HTMLButtonElement).textContent = show ? 'Скрыть' : 'Показать';
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    error.hidden = true;
+    const email = (form.elements.namedItem('email') as HTMLInputElement).value.trim();
+    const password = (form.elements.namedItem('password') as HTMLInputElement).value;
+    if (!email || !password) return showError('Введи email и пароль.');
+
+    submit.disabled = true;
+    submit.textContent = 'Входим…';
+    const err = await signIn(email, password);
+    if (err) {
+      showError(err);
+      submit.disabled = false;
+      submit.textContent = 'Войти';
+      return;
+    }
+    location.replace(next);
+  });
+</script>

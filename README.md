@@ -8,6 +8,7 @@ Developed by **Zhenis Magzhan** — Career Developer of Divergents Leadership Sc
 
 - [Astro 5](https://astro.build) + TypeScript (strictest)
 - Tailwind CSS 3
+- Supabase — Postgres, вход по email + паролю, Row Level Security
 - Vercel (статические страницы + serverless `/api/submit`)
 
 ## Запуск
@@ -30,7 +31,9 @@ src/
   layouts/  components/     общий каркас, шапка, футер, иконки
   pages/
     index.astro             лендинг платформы
-    strengths.astro         модуль «Сильные стороны» (тест + результат)
+    strengths.astro         модуль «Сильные стороны» (тест + результат, ?attempt=<id>)
+    login.astro  me.astro   вход и личный кабинет
+    admin.astro             кабинет ментора: ученики и их результаты
     api/submit.ts           приём результата → Telegram
   lib/strengths/            движок оценки (scoring v3), темы и домены, парсер топ-5
   data/strengths/           банк из 200 пар с весами (генерируется research/build_v3.py)
@@ -40,6 +43,14 @@ research/                   офлайн-подбор весов (Python, numpy 
   build_v3.py  relabel_v3.py  data/pairs_original.json
   private/                  личные данные учеников — в .gitignore, не коммитить
 ```
+
+## Аккаунты и роли
+
+- Самостоятельной регистрации нет: аккаунты создаёт школа (Supabase → Authentication → Users → Add user, «Auto Confirm»).
+  В user metadata можно передать `full_name` и `grade` — профиль создастся автоматически.
+- Роли: `student` (по умолчанию), `mentor`, `admin`. Сменить роль — в Supabase Table Editor → `profiles.role`.
+- Ученик видит только свои данные; ментор и админ — всех учеников своей школы (`/admin`).
+- Схема и политики: `supabase/migrations/`.
 
 ## Пересчёт весов теста
 

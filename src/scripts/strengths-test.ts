@@ -3,6 +3,7 @@ import bank from '@/data/strengths/questions.json';
 import { calculateScores, countAnswered, overlap, rankThemes, type Answer, type Pair, type RankedTheme } from '@/lib/strengths/scoring.ts';
 import { parseTop5 } from '@/lib/strengths/parse.ts';
 import { DOMAINS, getDomain, getTheme, themesOf } from '@/lib/strengths/themes.ts';
+import { formatDate, getProfile, isConfigured, supabase, type AttemptRow, type Profile } from '@/lib/supabase.ts';
 
 const PAIRS = bank.pairs as Pair[];
 const C_OTHER = bank.scoring.cOther;
@@ -10,6 +11,7 @@ const TOTAL = PAIRS.length;
 const STORAGE_KEY = 'dls-compass:strengths:v1';
 const LEGACY_STORAGE_KEY = 'gallup_copy_state_v1';
 const AUTO_ADVANCE_MS = 260;
+const ENGINE_VERSION = bank.scoring.version;
 
 type Screen = 'intro' | 'test' | 'results';
 
@@ -21,6 +23,10 @@ interface State {
 
 const state: State = { current: 0, answers: Array<Answer>(TOTAL).fill(null), official: [] };
 let advanceTimer: number | undefined;
+/** Id of the DB row for the result currently on screen (prevents double saves). */
+let savedAttemptId: string | null = null;
+/** True when showing a stored attempt (own or a student's) instead of the live test. */
+let viewingStored = false;
 
 // ---------- helpers ----------
 const $ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector<T>(sel);
@@ -68,6 +74,7 @@ function clear() {
   state.current = 0;
   state.answers = Array<Answer>(TOTAL).fill(null);
   state.official = [];
+  savedAttemptId = null;
 }
 
 // ---------- intro ----------
@@ -120,6 +127,7 @@ function renderQuestion() {
 
 function answer(val: Exclude<Answer, null>) {
   state.answers[state.current] = val;
+  savedAttemptId = null;
   save();
   renderQuestion();
   window.clearTimeout(advanceTimer);
@@ -144,8 +152,104 @@ function finish() {
     const ok = window.confirm(`Ты ответил на ${answered} из ${TOTAL}. Результат будет менее точным. Всё равно показать?`);
     if (!ok) return;
   }
+  viewingStored = false;
   renderResults();
   show('results');
+  void saveAttempt();
+}
+
+// ---------- persistence in the platform (Supabase) ----------
+function saveStatus(kind: 'info' | 'ok' | 'bad' | 'login', html: string) {
+  const colors = { info: 'bg-paper text-ink', ok: 'bg-strat-soft text-ok', bad: 'bg-infl-soft text-bad', login: 'bg-brand-50 text-ink' } as const;
+  $('[data-save-status]')!.innerHTML = `<div class="inline-flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 text-sm ${colors[kind]}">${html}</div>`;
+}
+
+async function saveAttempt() {
+  if (!isConfigured() || savedAttemptId) return;
+  const profile = await getProfile();
+  if (!profile) {
+    saveStatus('login', 'Результат пока сохранён только на этом устройстве.' +
+      ' <a class="font-semibold text-brand hover:underline" href="/login?next=%2Fstrengths%3Fsave%3D1">Войти и сохранить в кабинет →</a>');
+    return;
+  }
+  saveStatus('info', 'Сохраняем в кабинет…');
+  const ranks = currentRanks();
+  const { data, error } = await supabase()
+    .from('strengths_attempts')
+    .insert({
+      user_id: profile.id,
+      engine_version: ENGINE_VERSION,
+      answers: state.answers,
+      answered_count: countAnswered(state.answers),
+      ranking: ranks.map((r) => r.theme),
+      scores: Object.fromEntries(ranks.map((r) => [r.theme, Number(r.score.toFixed(5))])),
+    })
+    .select('id')
+    .single();
+  if (error || !data) {
+    console.error(error);
+    saveStatus('bad', 'Не удалось сохранить в кабинет. Проверь интернет и обнови страницу — ответы не потеряются.');
+    return;
+  }
+  savedAttemptId = (data as { id: string }).id;
+  history.replaceState(null, '', `/strengths?attempt=${savedAttemptId}`);
+  saveStatus('ok', 'Сохранено в <a class="font-semibold underline" href="/me">твой кабинет</a>.');
+}
+
+async function openStoredAttempt(id: string) {
+  if (!isConfigured()) return false;
+  const profile = await getProfile();
+  if (!profile) {
+    location.replace(`/login?next=${encodeURIComponent(location.pathname + location.search)}`);
+    return true;
+  }
+  const { data, error } = await supabase()
+    .from('strengths_attempts')
+    .select('id, user_id, answers, created_at, profiles(full_name, grade)')
+    .eq('id', id)
+    .maybeSingle();
+  if (error || !data) {
+    saveStatus('bad', 'Результат не найден или нет доступа.');
+    return false;
+  }
+  const row = data as unknown as Pick<AttemptRow, 'id' | 'user_id' | 'answers' | 'created_at'> & {
+    profiles: Pick<Profile, 'full_name' | 'grade'> | null;
+  };
+  state.answers = row.answers.map((a) => (a == null ? null : (a as Answer)));
+  savedAttemptId = row.id;
+  viewingStored = true;
+  renderResults();
+
+  const own = row.user_id === profile.id;
+  if (!own) {
+    const who = row.profiles?.full_name || 'Ученик';
+    $('[data-results-eyebrow]')!.textContent = `Результат ученика${row.profiles?.grade ? ` · ${row.profiles.grade}` : ''}`;
+    $('[data-results-title]')!.textContent = who;
+  }
+  for (const el of $$('[data-own-only]')) el.hidden = !own;
+  saveStatus('info', `Попытка от ${formatDate(row.created_at)}. <a class="font-semibold text-brand hover:underline" href="${own ? '/me' : '/admin'}">${own ? '← В кабинет' : '← К списку учеников'}</a>`);
+  show('results');
+  return true;
+}
+
+async function saveOfficial() {
+  if (!isConfigured() || state.official.length !== 5) return;
+  const profile = await getProfile();
+  if (!profile) return;
+  const { error } = await supabase().from('official_strengths').upsert({
+    user_id: profile.id,
+    top5: state.official,
+    taken: radioValue('gallup-date'),
+    confidence: radioValue('gallup-confidence'),
+  });
+  if (error) console.error(error);
+}
+
+async function prefillStudent() {
+  const input = $<HTMLInputElement>('[data-student]');
+  if (!input || input.value || !isConfigured()) return;
+  const profile = await getProfile();
+  if (profile?.full_name) input.value = [profile.full_name, profile.grade].filter(Boolean).join(', ');
 }
 
 // ---------- results ----------
@@ -285,6 +389,7 @@ async function submit(btn: HTMLButtonElement) {
   }
   btn.disabled = true;
   status('info', 'Отправляем…');
+  void saveOfficial();
   try {
     const res = await fetch('/api/submit', {
       method: 'POST',
@@ -316,8 +421,29 @@ function download() {
 }
 
 // ---------- wiring ----------
+async function route() {
+  const params = new URLSearchParams(location.search);
+  const attempt = params.get('attempt');
+  if (attempt && (await openStoredAttempt(attempt))) return;
+  // Returning from /login with a finished test: show and save it.
+  if (params.get('save') === '1') {
+    const saved = load();
+    if (saved && countAnswered(saved.answers) > 0) {
+      state.answers = saved.answers;
+      state.current = saved.current;
+      history.replaceState(null, '', '/strengths');
+      renderResults();
+      show('results');
+      void saveAttempt();
+      return;
+    }
+  }
+}
+
 function init() {
   renderIntro();
+  void route();
+  void prefillStudent();
 
   document.addEventListener('click', (e) => {
     const target = e.target as Element;
@@ -334,7 +460,10 @@ function init() {
         case 'submit': void submit(action); break;
         case 'download': download(); break;
         case 'restart':
-          if (window.confirm('Пройти тест заново? Текущие ответы будут удалены.')) { clear(); renderIntro(); show('intro'); }
+          if (viewingStored) { location.href = '/strengths'; break; }
+          if (window.confirm('Пройти тест заново? Текущие ответы будут удалены.')) {
+            clear(); history.replaceState(null, '', '/strengths'); renderIntro(); show('intro');
+          }
           break;
       }
       return;
