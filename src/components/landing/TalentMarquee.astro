@@ -1,0 +1,30 @@
+---
+// Two endless rows of the 34 talents, coloured by domain.
+import { THEMES } from '@/lib/strengths/themes';
+
+const half = Math.ceil(THEMES.length / 2);
+const rows = [THEMES.slice(0, half), THEMES.slice(half)];
+---
+
+<section class="overflow-hidden border-y border-line bg-white py-6" aria-label="34 таланта">
+  <div class="space-y-3">
+    {
+      rows.map((row, r) => (
+        <div class="marquee" aria-hidden={r === 1 ? 'true' : undefined}>
+          <div class="marquee-track" data-dir={r === 1 ? 'reverse' : undefined} style={`--speed:${r === 0 ? 70 : 85}s`}>
+            {[...row, ...row].map((t, i) => (
+              <span
+                class:list={['inline-flex items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 font-display text-sm font-semibold', `d-${t.domain}`]}
+                style="background: var(--dc-soft); color: var(--dc)"
+                aria-hidden={i >= row.length ? 'true' : undefined}
+              >
+                <span class="h-2 w-2 rounded-full" style="background: var(--dc)" />
+                {t.name}
+              </span>
+            ))}
+          </div>
+        </div>
+      ))
+    }
+  </div>
+</section>

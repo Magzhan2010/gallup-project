@@ -1,63 +1,70 @@
 ---
-// Illustrative preview of a student's space in the platform (static, decorative).
+// Illustrative, animated preview of a student's space (decorative).
 import { DOMAINS, themesOf } from '@/lib/strengths/themes';
 import Icon from '@/components/Icon.astro';
 
-// A sample profile used only for the illustration.
-const sampleTop = ['Strategic', 'Learner', 'Achiever', 'Communication', 'Empathy'];
-const strength = (name: string) => {
-  const i = sampleTop.indexOf(name);
-  return i >= 0 ? 1 - i * 0.08 : 0.16 + ((name.length * 7) % 30) / 100;
-};
+// Sample profiles the preview cycles through.
+const profiles = [
+  ['Strategic', 'Learner', 'Achiever', 'Communication', 'Empathy'],
+  ['Woo', 'Activator', 'Positivity', 'Ideation', 'Command'],
+  ['Empathy', 'Developer', 'Harmony', 'Responsibility', 'Input'],
+  ['Analytical', 'Focus', 'Discipline', 'Deliberative', 'Futuristic'],
+];
 ---
 
-<div class="relative" aria-hidden="true">
-  <div class="absolute -inset-6 -z-10 rounded-[36px] bg-gradient-to-br from-brand-100 via-white to-transparent"></div>
+<div class="relative" aria-hidden="true" data-preview data-profiles={JSON.stringify(profiles)}>
+  <div class="absolute -inset-8 -z-10 rounded-[40px] bg-gradient-to-br from-brand-100 via-white to-transparent"></div>
+
+  <!-- floating chips -->
+  <div class="float absolute -left-6 top-16 z-10 hidden rounded-2xl border border-line bg-white px-4 py-3 shadow-lift sm:block">
+    <p class="text-[11px] font-medium text-muted">Портфолио</p>
+    <p class="text-sm font-semibold text-ok">+1 достижение</p>
+  </div>
+  <div class="float absolute -right-4 bottom-10 z-10 hidden rounded-2xl border border-line bg-white px-4 py-3 shadow-lift [animation-delay:-3s] sm:block">
+    <p class="text-[11px] font-medium text-muted">Дедлайн заявки</p>
+    <p class="text-sm font-semibold text-ink">через 12 дней</p>
+  </div>
 
   <div class="card overflow-hidden shadow-lift">
-    <!-- window bar -->
     <div class="flex items-center gap-2 border-b border-line bg-paper/60 px-4 py-3">
-      <span class="h-2.5 w-2.5 rounded-full bg-line"></span>
-      <span class="h-2.5 w-2.5 rounded-full bg-line"></span>
-      <span class="h-2.5 w-2.5 rounded-full bg-line"></span>
+      <span class="h-2.5 w-2.5 rounded-full bg-[#ff5f57]/70"></span>
+      <span class="h-2.5 w-2.5 rounded-full bg-[#febc2e]/70"></span>
+      <span class="h-2.5 w-2.5 rounded-full bg-[#28c840]/70"></span>
       <span class="ml-3 text-xs font-medium text-muted">Мой профиль</span>
+      <span class="ml-auto inline-flex items-center gap-1.5 text-[11px] font-semibold text-ok">
+        <span class="relative flex h-2 w-2"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-ok/60"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-ok"></span></span>
+        live
+      </span>
     </div>
 
     <div class="grid gap-4 p-5 sm:grid-cols-[1.1fr_1fr]">
-      <!-- strengths -->
       <div class="rounded-xl border border-line p-4">
         <div class="flex items-center justify-between">
-          <p class="text-sm font-semibold">Сильные стороны</p>
-          <span class="badge badge-live">Топ-5</span>
+          <p class="text-sm font-semibold">Strengths</p>
+          <span class="badge badge-live">Top 5</span>
         </div>
         <div class="mt-4 grid grid-cols-4 gap-1.5">
           {
             DOMAINS.map((d) => (
               <div class:list={['flex flex-col gap-1.5', `d-${d.id}`]}>
-                {themesOf(d.id)
-                  .sort((a, b) => strength(b.name) - strength(a.name))
-                  .map((t) => (
-                    <span
-                      class="h-3.5 rounded-[4px]"
-                      style={`background: var(--dc); opacity: ${strength(t.name).toFixed(2)}`}
-                    />
-                  ))}
+                {themesOf(d.id).map((t) => (
+                  <span class="live-tile h-3.5 rounded-[4px]" data-theme={t.name} style="background: var(--dc); opacity: .2" />
+                ))}
               </div>
             ))
           }
         </div>
-        <ol class="mt-4 space-y-1.5 text-xs">
-          {sampleTop.slice(0, 3).map((t, i) => (
+        <ol class="mt-4 space-y-1.5 text-xs" data-top3>
+          {[0, 1, 2].map((i) => (
             <li class="flex items-center gap-2">
               <span class="grid h-5 w-5 place-items-center rounded-md bg-ink text-[10px] font-bold text-white">{i + 1}</span>
-              <span class="font-medium">{t}</span>
+              <span class="font-medium transition-all duration-500" data-top-name>{profiles[0]![i]}</span>
             </li>
           ))}
         </ol>
       </div>
 
       <div class="flex flex-col gap-4">
-        <!-- portfolio -->
         <div class="rounded-xl border border-line p-4">
           <p class="text-sm font-semibold">Портфолио</p>
           <ul class="mt-3 space-y-2.5 text-xs">
@@ -71,18 +78,62 @@ const strength = (name: string) => {
             </li>
           </ul>
         </div>
-        <!-- goal -->
         <div class="rounded-xl bg-ink p-4 text-white">
           <div class="flex items-center justify-between text-xs text-white/60">
             <span>Цель: поступление</span><Icon name="graduation" size={16} />
           </div>
           <p class="mt-2 text-sm font-semibold">Заявка в университет</p>
           <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-white/15">
-            <div class="h-full w-[62%] rounded-full bg-brand-500"></div>
+            <div class="h-full rounded-full bg-brand-500 transition-[width] duration-[1.4s] ease-out" style="width: 8%" data-progress></div>
           </div>
-          <p class="mt-2 text-[11px] text-white/60">5 из 8 шагов готово</p>
+          <p class="mt-2 text-[11px] text-white/60"><span data-steps>1</span> из 8 шагов готово</p>
         </div>
       </div>
     </div>
   </div>
 </div>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-preview]');
+  if (root) {
+    const profiles = JSON.parse(root.dataset['profiles'] ?? '[]') as string[][];
+    const tiles = [...root.querySelectorAll<HTMLElement>('[data-theme]')];
+    const names = [...root.querySelectorAll<HTMLElement>('[data-top-name]')];
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let k = 0;
+
+    const paint = (top: string[]) => {
+      // deterministic pseudo-random background intensity per profile
+      tiles.forEach((tile, i) => {
+        const name = tile.dataset['theme']!;
+        const idx = top.indexOf(name);
+        const o = idx >= 0 ? 1 - idx * 0.08 : 0.14 + (((i + 3) * (k + 5) * 37) % 40) / 100;
+        tile.style.opacity = o.toFixed(2);
+        tile.style.transform = idx >= 0 ? 'scaleX(1)' : 'scaleX(.92)';
+      });
+      names.forEach((el, i) => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(4px)';
+        window.setTimeout(() => {
+          el.textContent = top[i] ?? '';
+          el.style.opacity = '1';
+          el.style.transform = 'none';
+        }, 250);
+      });
+    };
+
+    paint(profiles[0] ?? []);
+    window.setTimeout(() => {
+      root.querySelector<HTMLElement>('[data-progress]')!.style.width = '62%';
+      root.querySelector<HTMLElement>('[data-steps]')!.textContent = '5';
+    }, 600);
+
+    if (!reduce) {
+      window.setInterval(() => {
+        if (document.hidden) return;
+        k = (k + 1) % profiles.length;
+        paint(profiles[k] ?? []);
+      }, 3200);
+    }
+  }
+</script>

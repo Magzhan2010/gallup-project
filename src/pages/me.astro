@@ -70,7 +70,7 @@ import Icon from '@/components/Icon.astro';
           <span class="absolute inset-x-0 top-0 h-1" style="background:var(--dc)"></span>
           <span class="font-display text-2xl font-bold" style="color:var(--dc)">${i + 1}</span>
           <p class="mt-3 font-semibold [overflow-wrap:anywhere]">${esc(t.name)}</p>
-          <p class="text-sm text-muted">${esc(t.ru)}</p>
+          <p class="mt-1 text-xs leading-relaxed text-muted">${esc(t.description)}</p>
           <p class="mt-2 text-xs font-semibold" style="color:var(--dc)">${esc(getDomain(t.domain).name)}</p>
         </li>`;
       })

@@ -8,63 +8,63 @@ export interface Domain {
   id: DomainId;
   /** English key used in reports */
   key: 'Executing' | 'Influencing' | 'Relationship Building' | 'Strategic Thinking';
+  /** Display name (English, as in the official model) */
   name: string;
+  /** One-line explanation */
   summary: string;
 }
 
 export interface Theme {
   /** Name exactly as in the official report, e.g. "Self-Assurance" */
   name: string;
-  /** Russian label */
-  ru: string;
   domain: DomainId;
   description: string;
 }
 
 export const DOMAINS: readonly Domain[] = [
-  { id: 'executing', key: 'Executing', name: 'Исполнение', summary: 'Доводят дело до результата: планируют, держат слово, работают упорно.' },
-  { id: 'influencing', key: 'Influencing', name: 'Влияние', summary: 'Берут инициативу, убеждают и ведут за собой.' },
-  { id: 'relationship', key: 'Relationship Building', name: 'Отношения', summary: 'Объединяют людей и создают команду, в которой хочется работать.' },
-  { id: 'strategic', key: 'Strategic Thinking', name: 'Стратегическое мышление', summary: 'Анализируют, собирают информацию и видят варианты будущего.' },
+  { id: 'executing', key: 'Executing', name: 'Executing', summary: 'Make things happen: plan, follow through and get it done.' },
+  { id: 'influencing', key: 'Influencing', name: 'Influencing', summary: 'Take charge, speak up and help the team be heard.' },
+  { id: 'relationship', key: 'Relationship Building', name: 'Relationship Building', summary: 'Hold the team together and make it more than the sum of its parts.' },
+  { id: 'strategic', key: 'Strategic Thinking', name: 'Strategic Thinking', summary: 'Absorb and analyse information to make better decisions.' },
 ] as const;
 
 // Order matters: it is the alphabetical order of the legacy engine and
 // defines tie-breaking when two themes have the same score.
 export const THEMES: readonly Theme[] = [
-  { name: 'Achiever', ru: 'Достижение', domain: 'executing', description: 'Много энергии и выносливости. Любит быть занятым и заканчивать день с ощутимым результатом.' },
-  { name: 'Activator', ru: 'Активатор', domain: 'influencing', description: 'Превращает идеи в действия. Предпочитает начать сейчас, а не обсуждать бесконечно.' },
-  { name: 'Adaptability', ru: 'Адаптивность', domain: 'relationship', description: 'Живёт моментом и спокойно перестраивается, когда планы меняются.' },
-  { name: 'Analytical', ru: 'Аналитик', domain: 'strategic', description: 'Ищет причины и доказательства. Разбирает ситуацию на факторы и проверяет логику.' },
-  { name: 'Arranger', ru: 'Организатор', domain: 'executing', description: 'Умеет так расставить людей и ресурсы, чтобы всё работало максимально продуктивно.' },
-  { name: 'Belief', ru: 'Убеждения', domain: 'executing', description: 'Опирается на устойчивые ценности, из которых вырастает чувство цели.' },
-  { name: 'Command', ru: 'Командование', domain: 'influencing', description: 'Берёт ситуацию под контроль, не боится конфронтации и принимает решения.' },
-  { name: 'Communication', ru: 'Коммуникация', domain: 'influencing', description: 'Легко облекает мысли в слова. Хороший рассказчик и выступающий.' },
-  { name: 'Competition', ru: 'Конкуренция', domain: 'influencing', description: 'Сравнивает свой результат с другими и стремится быть первым.' },
-  { name: 'Connectedness', ru: 'Взаимосвязанность', domain: 'relationship', description: 'Верит, что всё связано, и видит смысл в общем деле больше, чем в отдельном.' },
-  { name: 'Consistency', ru: 'Справедливость', domain: 'executing', description: 'Относится ко всем одинаково и ценит понятные правила, общие для всех.' },
-  { name: 'Context', ru: 'Контекст', domain: 'strategic', description: 'Понимает настоящее через прошлое: ищет истоки и историю решений.' },
-  { name: 'Deliberative', ru: 'Осмотрительность', domain: 'executing', description: 'Серьёзно подходит к решениям, заранее видит риски и препятствия.' },
-  { name: 'Developer', ru: 'Развитие', domain: 'relationship', description: 'Замечает потенциал в людях и радуется каждому их шагу вперёд.' },
-  { name: 'Discipline', ru: 'Дисциплина', domain: 'executing', description: 'Любит порядок, структуру и рутину, которые сам же создаёт.' },
-  { name: 'Empathy', ru: 'Эмпатия', domain: 'relationship', description: 'Чувствует эмоции других и умеет поставить себя на их место.' },
-  { name: 'Focus', ru: 'Фокус', domain: 'executing', description: 'Ставит цель, расставляет приоритеты и не сворачивает с курса.' },
-  { name: 'Futuristic', ru: 'Будущее', domain: 'strategic', description: 'Вдохновляется тем, каким может быть будущее, и заражает этим видением других.' },
-  { name: 'Harmony', ru: 'Гармония', domain: 'relationship', description: 'Ищет согласие и общие точки, избегает лишних конфликтов.' },
-  { name: 'Ideation', ru: 'Генерация идей', domain: 'strategic', description: 'Увлечён идеями и находит связи между, казалось бы, несвязанными вещами.' },
-  { name: 'Includer', ru: 'Включённость', domain: 'relationship', description: 'Замечает тех, кто остался в стороне, и вовлекает их в группу.' },
-  { name: 'Individualization', ru: 'Индивидуальный подход', domain: 'relationship', description: 'Видит уникальность каждого человека и понимает, как с ним работать.' },
-  { name: 'Input', ru: 'Сбор информации', domain: 'strategic', description: 'Любопытен, собирает знания, факты и идеи «про запас».' },
-  { name: 'Intellection', ru: 'Мышление', domain: 'strategic', description: 'Любит думать, размышлять наедине с собой и вести глубокие разговоры.' },
-  { name: 'Learner', ru: 'Ученик', domain: 'strategic', description: 'Получает удовольствие от самого процесса обучения и постоянно растёт.' },
-  { name: 'Maximizer', ru: 'Максимизатор', domain: 'influencing', description: 'Превращает хорошее в отличное и делает ставку на сильные стороны.' },
-  { name: 'Positivity', ru: 'Позитивность', domain: 'relationship', description: 'Заряжает окружающих энтузиазмом и умеет поднять настроение.' },
-  { name: 'Relator', ru: 'Близкие отношения', domain: 'relationship', description: 'Ценит глубокие доверительные отношения и работу с близкими людьми.' },
-  { name: 'Responsibility', ru: 'Ответственность', domain: 'executing', description: 'Держит слово. Если взялся за дело, считает его своим до конца.' },
-  { name: 'Restorative', ru: 'Восстановление', domain: 'executing', description: 'Любит решать проблемы: находит, что сломалось, и чинит.' },
-  { name: 'Self-Assurance', ru: 'Уверенность в себе', domain: 'influencing', description: 'Доверяет своим суждениям и опирается на внутренний компас.' },
-  { name: 'Significance', ru: 'Значимость', domain: 'influencing', description: 'Хочет, чтобы его вклад был заметен и важен для других.' },
-  { name: 'Strategic', ru: 'Стратегия', domain: 'strategic', description: 'Быстро видит варианты и закономерности и выбирает лучший путь.' },
-  { name: 'Woo', ru: 'Обаяние', domain: 'influencing', description: 'Любит знакомиться с новыми людьми и располагать их к себе.' },
+  { name: 'Achiever', domain: 'executing', description: 'Runs on drive and stamina. Feels best after a day of real, finished work.' },
+  { name: 'Activator', domain: 'influencing', description: 'Turns ideas into action. Would rather start now than talk for another week.' },
+  { name: 'Adaptability', domain: 'relationship', description: 'Lives in the moment and stays calm when plans change at the last minute.' },
+  { name: 'Analytical', domain: 'strategic', description: 'Looks for causes and evidence. Breaks a situation into parts and tests the logic.' },
+  { name: 'Arranger', domain: 'executing', description: 'Organises people and resources into the most productive combination.' },
+  { name: 'Belief', domain: 'executing', description: 'Guided by core values that give work a clear sense of purpose.' },
+  { name: 'Command', domain: 'influencing', description: 'Takes charge, speaks up and is not afraid to make the hard call.' },
+  { name: 'Communication', domain: 'influencing', description: 'Puts thoughts into words easily — a natural storyteller and presenter.' },
+  { name: 'Competition', domain: 'influencing', description: 'Measures progress against others and plays to win.' },
+  { name: 'Connectedness', domain: 'relationship', description: 'Believes everything happens for a reason and that we are all linked.' },
+  { name: 'Consistency', domain: 'executing', description: 'Treats everyone the same and values clear, fair rules.' },
+  { name: 'Context', domain: 'strategic', description: 'Understands the present by learning how things came to be.' },
+  { name: 'Deliberative', domain: 'executing', description: 'Thinks decisions through carefully and spots risks before others do.' },
+  { name: 'Developer', domain: 'relationship', description: 'Sees potential in people and enjoys every small step of their growth.' },
+  { name: 'Discipline', domain: 'executing', description: 'Loves routine, structure and order — and builds them where they are missing.' },
+  { name: 'Empathy', domain: 'relationship', description: 'Senses how others feel and can see the world through their eyes.' },
+  { name: 'Focus', domain: 'executing', description: 'Sets a direction, prioritises and stays on course.' },
+  { name: 'Futuristic', domain: 'strategic', description: 'Inspired by what could be — and inspires others with that picture.' },
+  { name: 'Harmony', domain: 'relationship', description: 'Looks for agreement and common ground instead of conflict.' },
+  { name: 'Ideation', domain: 'strategic', description: 'Fascinated by ideas and finds links between things that seem unrelated.' },
+  { name: 'Includer', domain: 'relationship', description: 'Notices who is left out and makes them part of the group.' },
+  { name: 'Individualization', domain: 'relationship', description: 'Sees what makes each person unique and how to work with them.' },
+  { name: 'Input', domain: 'strategic', description: 'Curious and collects facts, ideas and resources for later.' },
+  { name: 'Intellection', domain: 'strategic', description: 'Enjoys thinking, reflection and deep conversations.' },
+  { name: 'Learner', domain: 'strategic', description: 'Loves the process of learning itself and keeps growing.' },
+  { name: 'Maximizer', domain: 'influencing', description: 'Turns good into excellent by building on strengths.' },
+  { name: 'Positivity', domain: 'relationship', description: 'Brings energy and enthusiasm that lift the whole room.' },
+  { name: 'Relator', domain: 'relationship', description: 'Values close, trusting relationships and working with people they know well.' },
+  { name: 'Responsibility', domain: 'executing', description: 'Keeps every promise and owns the result to the end.' },
+  { name: 'Restorative', domain: 'executing', description: 'Loves solving problems — finds what is broken and fixes it.' },
+  { name: 'Self-Assurance', domain: 'influencing', description: 'Trusts their own judgement and inner compass.' },
+  { name: 'Significance', domain: 'influencing', description: 'Wants their contribution to be visible and to matter to others.' },
+  { name: 'Strategic', domain: 'strategic', description: 'Quickly sees patterns and alternative paths and picks the best one.' },
+  { name: 'Woo', domain: 'influencing', description: 'Loves meeting new people and winning them over.' },
 ] as const;
 
 export const THEME_NAMES: readonly string[] = THEMES.map((t) => t.name);

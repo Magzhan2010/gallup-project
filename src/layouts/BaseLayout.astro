@@ -19,6 +19,7 @@ const fullTitle = title ? `${title} — ${SITE.name}` : `${SITE.name} — ${SITE
 <html lang={SITE.locale}>
   <head>
     <meta charset="utf-8" />
+    <script is:inline>document.documentElement.classList.add('js')</script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
@@ -45,5 +46,8 @@ const fullTitle = title ? `${title} — ${SITE.name}` : `${SITE.name} — ${SITE
       <slot />
     </main>
     <Footer />
+    <script>
+      import '@/scripts/motion.ts';
+    </script>
   </body>
 </html>

@@ -104,6 +104,14 @@ function renderQuestion() {
   const ans = state.answers[state.current] ?? null;
 
   $('[data-q-current]')!.textContent = String(state.current + 1);
+  // replay the enter animation when the question changes
+  const duel = $('[data-duel]');
+  if (duel && duel.dataset['q'] !== String(state.current)) {
+    duel.dataset['q'] = String(state.current);
+    duel.classList.remove('q-anim');
+    void duel.offsetWidth;
+    duel.classList.add('q-anim');
+  }
   for (const card of $$('[data-side]')) {
     const side = card.dataset['side'] as 'left' | 'right';
     $('[data-text]', card)!.textContent = q[side].text;
@@ -287,14 +295,13 @@ function renderResults() {
     .map((r) => {
       const t = getTheme(r.theme)!;
       const d = getDomain(t.domain);
-      return `<li class="card d-${t.domain} relative overflow-hidden p-5">
+      return `<li class="card pop-in d-${t.domain} relative overflow-hidden p-5" style="--i:${r.rank - 1}">
         <span class="absolute inset-x-0 top-0 h-1" style="background:var(--dc)"></span>
         <div class="flex items-center justify-between">
           <span class="font-display text-3xl font-bold" style="color:var(--dc)">${r.rank}</span>
           <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold" style="background:var(--dc-soft);color:var(--dc)">${esc(d.name)}</span>
         </div>
         <h3 class="mt-4 text-lg font-semibold [overflow-wrap:anywhere] lg:text-base xl:text-lg">${esc(t.name)}</h3>
-        <p class="text-sm font-medium text-muted">${esc(t.ru)}</p>
         <p class="mt-3 text-sm leading-relaxed text-ink/80">${esc(t.description)}</p>
       </li>`;
     })
@@ -306,7 +313,7 @@ function renderResults() {
     const themes = themesOf(d.id);
     const inTop = themes.filter((t) => top10.has(t.name)).sort((a, b) => rankOf.get(a.name)! - rankOf.get(b.name)!);
     const pips = themes.map((_, i) => `<i class="h-1.5 flex-1 rounded-full" style="background:var(--dc);opacity:${i < inTop.length ? 1 : 0.15}"></i>`).join('');
-    return `<div class="card d-${d.id} p-5">
+    return `<div class="card pop-in d-${d.id} p-5" style="--i:${DOMAINS.indexOf(d)}">
       <p class="text-sm font-semibold" style="color:var(--dc)">${esc(d.name)}</p>
       <p class="mt-2 font-display text-3xl font-bold">${inTop.length}<span class="ml-1.5 font-sans text-sm font-medium text-muted">из ${themes.length} в топ-10</span></p>
       <div class="mt-3 flex gap-1">${pips}</div>
@@ -321,7 +328,7 @@ function renderResults() {
       return `<li class="d-${t.domain} flex items-center gap-3 border-b border-line py-2.5 text-sm ${r.rank <= 5 ? 'font-semibold' : ''}">
         <span class="w-6 text-right tabular-nums text-muted">${r.rank}</span>
         <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background:var(--dc)"></span>
-        <span>${esc(t.name)}</span><span class="ml-auto truncate text-xs text-muted">${esc(t.ru)}</span>
+        <span>${esc(t.name)}</span><span class="ml-auto truncate text-xs text-muted">${esc(getDomain(t.domain).name)}</span>
       </li>`;
     })
     .join('');
