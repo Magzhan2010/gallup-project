@@ -189,7 +189,7 @@ function renderResults() {
           <span class="font-display text-3xl font-bold" style="color:var(--dc)">${r.rank}</span>
           <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold" style="background:var(--dc-soft);color:var(--dc)">${esc(d.name)}</span>
         </div>
-        <h3 class="mt-4 text-lg font-semibold">${esc(t.name)}</h3>
+        <h3 class="mt-4 text-lg font-semibold [overflow-wrap:anywhere] lg:text-base xl:text-lg">${esc(t.name)}</h3>
         <p class="text-sm font-medium text-muted">${esc(t.ru)}</p>
         <p class="mt-3 text-sm leading-relaxed text-ink/80">${esc(t.description)}</p>
       </li>`;
