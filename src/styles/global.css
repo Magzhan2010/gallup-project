@@ -55,6 +55,9 @@
   }
 }
 
+/* `hidden` must win over display utilities (grid, flex, btn…) used on the same element. */
+[hidden] { display: none !important; }
+
 /* Domain colour variables. Outside @layer on purpose: class names are built
    dynamically (`d-${domain}`), so Tailwind must not purge them. */
 .d-executing { --dc: theme('colors.exec.DEFAULT'); --dc-soft: theme('colors.exec.soft'); }
