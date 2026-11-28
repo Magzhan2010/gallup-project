@@ -1,0 +1,72 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Icon from '@/components/Icon.astro';
+import { TESTS } from '@/data/tests';
+---
+
+<BaseLayout title="Тесты" description="Три теста, которые помогают ученикам DLS понять себя: Gallup Strengths, MBTI и тест Гарднера.">
+  <section class="relative overflow-hidden">
+    <div class="pointer-events-none absolute inset-0 -z-10">
+      <div class="bg-grid absolute inset-0"></div>
+      <div class="blob left-[-8%] top-[-20%] h-[380px] w-[380px] bg-brand/20"></div>
+      <div class="blob right-[-6%] top-[10%] h-[320px] w-[320px] bg-exec/15 [animation-delay:-7s]"></div>
+    </div>
+    <div class="container pb-10 pt-14 sm:pt-20">
+      <p class="eyebrow" data-reveal>Тесты</p>
+      <h1 class="mt-4 max-w-3xl text-4xl font-bold leading-[1.08] sm:text-6xl" data-reveal style="--i:1">Три взгляда на одного человека — тебя</h1>
+      <p class="lead mt-6 max-w-2xl" data-reveal style="--i:2">
+        Каждый тест отвечает на свой вопрос. Gallup — в чём ты силён, MBTI — как ты устроен, Гарднер — как ты думаешь и учишься.
+        Вместе они дают полную картину для выбора пути.
+      </p>
+    </div>
+  </section>
+
+  <section class="container pb-24">
+    <div class="grid gap-5 lg:grid-cols-3" data-stagger>
+      {
+        TESTS.map((t, i) => (
+          <a
+            href={`/tests/${t.slug}`}
+            class="card spotlight group relative flex flex-col overflow-hidden p-7 transition duration-300 hover:-translate-y-1 hover:shadow-lift"
+            data-reveal
+          >
+            <span class="absolute inset-x-0 top-0 h-1.5 origin-left scale-x-0 transition-transform duration-500 group-hover:scale-x-100" style={`background:${t.color}`} />
+            <div class="flex items-center justify-between">
+              <span class="grid h-12 w-12 place-items-center rounded-2xl transition duration-300 group-hover:scale-110 group-hover:rotate-[-6deg]" style={`background:${t.soft};color:${t.color}`}>
+                <Icon name={t.icon} size={24} />
+              </span>
+              <span class="font-display text-sm font-semibold text-muted">0{i + 1}</span>
+            </div>
+            <h2 class="mt-6 text-2xl font-bold">{t.name}</h2>
+            <p class="mt-2 text-muted">{t.tagline}</p>
+            <dl class="mt-6 grid grid-cols-2 gap-3">
+              {t.facts.slice(0, 2).map((f) => (
+                <div class="rounded-xl bg-paper px-3 py-2.5">
+                  <dt class="text-[11px] font-medium uppercase tracking-wide text-muted">{f.label}</dt>
+                  <dd class="mt-0.5 font-semibold">{f.value}</dd>
+                </div>
+              ))}
+            </dl>
+            <div class="mt-auto flex items-center justify-between pt-8">
+              <span class="text-sm font-medium text-muted">{t.cta.external ? 'Внешний тест' : 'На нашем сайте'}</span>
+              <span class="inline-flex items-center gap-1.5 text-sm font-semibold" style={`color:${t.color}`}>
+                Подробнее <Icon name="arrowRight" size={16} class="transition group-hover:translate-x-1" />
+              </span>
+            </div>
+          </a>
+        ))
+      }
+    </div>
+
+    <div class="card mt-10 grid gap-6 p-7 sm:p-9 lg:grid-cols-[1fr_auto] lg:items-center" data-reveal>
+      <div>
+        <h2 class="text-2xl font-bold">Как это работает вместе</h2>
+        <p class="mt-2 max-w-2xl text-muted">
+          Результаты всех трёх тестов собираются в твоём кабинете. Учитель и career developer видят их рядом и помогают выбрать
+          кружки, проекты, профессии и университеты, где твои сильные стороны раскроются лучше всего.
+        </p>
+      </div>
+      <a href="/me" class="btn btn-dark">Мой кабинет <Icon name="arrowRight" size={18} /></a>
+    </div>
+  </section>
+</BaseLayout>

@@ -56,8 +56,9 @@ const { compact = false } = Astro.props;
           </div>
           <nav class="py-1 text-sm">
             <a href="/me" class="block rounded-lg px-3 py-2 hover:bg-paper">Мой кабинет</a>
-            <a href="/strengths" class="block rounded-lg px-3 py-2 hover:bg-paper">Тест сильных сторон</a>
+            <a href="/tests" class="block rounded-lg px-3 py-2 hover:bg-paper">Тесты</a>
             <a href="/admin" class="block rounded-lg px-3 py-2 hover:bg-paper" data-auth-staff hidden>Ученики</a>
+            <a href="/admin/import" class="block rounded-lg px-3 py-2 hover:bg-paper" data-auth-admin hidden>Импорт данных</a>
           </nav>
           <button type="button" class="w-full rounded-lg px-3 py-2 text-left text-sm text-bad hover:bg-paper" data-auth-signout>
             Выйти
@@ -93,6 +94,7 @@ const { compact = false } = Astro.props;
     $('[data-auth-fullname]')!.textContent = name;
     $('[data-auth-role]')!.textContent = [ROLE_LABEL[profile.role], profile.grade].filter(Boolean).join(' · ');
     $('[data-auth-staff]')!.hidden = profile.role === 'student';
+    $('[data-auth-admin]')!.hidden = profile.role !== 'admin';
     menu.hidden = false;
   }
 

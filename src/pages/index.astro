@@ -13,6 +13,7 @@ interface Module {
   points: string[];
   status: 'live' | 'soon';
   href?: string;
+  cta?: string;
   accent: string;
   wide?: boolean;
 }
@@ -25,8 +26,19 @@ const modules: Module[] = [
     points: ['Результат сразу после теста', 'Топ-5 и все 34 таланта', 'Прогресс сохраняется'],
     status: 'live',
     href: '/strengths',
+    cta: 'Пройти тест',
     accent: 'bg-brand-50 text-brand',
     wide: true,
+  },
+  {
+    icon: 'compass',
+    title: 'Три теста о себе',
+    text: 'Gallup, MBTI и тест Гарднера: что каждый измеряет, зачем он нужен и как его пройти. Все результаты — в одном кабинете.',
+    points: ['Gallup', 'MBTI', 'Gardner'],
+    status: 'live',
+    href: '/tests',
+    cta: 'Подробнее',
+    accent: 'bg-exec-soft text-exec',
   },
   {
     icon: 'folder',
@@ -39,7 +51,7 @@ const modules: Module[] = [
   {
     icon: 'target',
     title: 'Цели и план развития',
-    text: 'Личные цели на четверть и год, шаги к ним и заметки ментора.',
+    text: 'Личные цели на четверть и год, шаги к ним и заметки учителя.',
     points: ['Цели и чек-листы', 'Связь с сильными сторонами'],
     status: 'soon',
     accent: 'bg-strat-soft text-strat',
@@ -54,7 +66,7 @@ const modules: Module[] = [
   },
   {
     icon: 'chart',
-    title: 'Кабинет ментора',
+    title: 'Кабинет учителя',
     text: 'Career developer видит весь поток: профили, прогресс и тех, кому нужна помощь.',
     points: ['Профили класса', 'Команды по доменам'],
     status: 'soon',
@@ -65,7 +77,7 @@ const modules: Module[] = [
 const steps = [
   { n: '01', title: 'Узнай себя', text: 'Пройди тест и посмотри, какие таланты у тебя сильнее всего.' },
   { n: '02', title: 'Собери историю', text: 'Добавляй достижения, проекты и сертификаты по мере их появления.' },
-  { n: '03', title: 'Построй план', text: 'Вместе с ментором поставь цели, опираясь на сильные стороны.' },
+  { n: '03', title: 'Построй план', text: 'Вместе с учителем поставь цели, опираясь на сильные стороны.' },
   { n: '04', title: 'Поступай', text: 'Готовое портфолио и чек-лист заявки к нужному дедлайну.' },
 ];
 
@@ -77,7 +89,7 @@ const audience: { icon: IconName; title: string; points: string[] }[] = [
   },
   {
     icon: 'users',
-    title: 'Менторам и кураторам',
+    title: 'Учителям и кураторам',
     points: ['Профиль каждого ученика', 'Командная работа на основе талантов', 'Прогресс по целям и заявкам'],
   },
   {
@@ -115,7 +127,7 @@ const stats = [
         </h1>
         <p class="lead mt-6 max-w-xl" data-reveal style="--i:2">
           {SITE.name} — платформа развития учеников {SITE.schoolShort}. Узнай свои сильные стороны, собери портфолио,
-          поставь цели и пройди путь до поступления — вместе с ментором.
+          поставь цели и пройди путь до поступления — вместе с учителем.
         </p>
         <div class="mt-9 flex flex-col gap-3 sm:flex-row" data-reveal style="--i:3">
           <a href="/strengths" class="btn btn-primary btn-lg btn-shine">
@@ -156,7 +168,7 @@ const stats = [
       <div class="max-w-2xl" data-reveal>
         <p class="eyebrow">Возможности</p>
         <h2 class="section-title mt-3">Всё, что нужно для развития и поступления</h2>
-        <p class="lead mt-4">Платформа растёт по модулям. Тест сильных сторон и личный кабинет уже работают, остальные разделы появляются по плану.</p>
+        <p class="lead mt-4">Платформа растёт по модулям. Тесты и личный кабинет уже работают, остальные разделы появляются по плану.</p>
       </div>
 
       <div class="mt-14 grid gap-4 md:grid-cols-2 lg:grid-cols-3" data-stagger>
@@ -192,7 +204,7 @@ const stats = [
                 </ul>
                 {m.href && (
                   <span class="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-brand">
-                    Пройти тест <Icon name="arrowRight" size={16} class="transition group-hover:translate-x-1" />
+                    {m.cta ?? 'Открыть'} <Icon name="arrowRight" size={16} class="transition group-hover:translate-x-1" />
                   </span>
                 )}
               </Tag>

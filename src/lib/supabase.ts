@@ -3,14 +3,35 @@
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from 'astro:env/client';
 
-export type Role = 'student' | 'mentor' | 'admin';
+export type Role = 'student' | 'teacher' | 'admin';
 
 export interface Profile {
   id: string;
+  email: string | null;
   full_name: string;
   grade: string | null;
   role: Role;
   school_id: string;
+}
+
+export interface MemberRow {
+  email: string;
+  full_name: string;
+  grade: string | null;
+  role: Role;
+}
+
+export interface MbtiRow {
+  email: string;
+  type: string;
+  scores: Record<string, number> | null;
+  taken_on: string | null;
+}
+
+export interface GardnerRow {
+  email: string;
+  scores: Record<string, number>;
+  taken_on: string | null;
 }
 
 export interface AttemptRow {
@@ -54,7 +75,7 @@ export function getProfile(): Promise<Profile | null> {
     if (!session) return null;
     const { data, error } = await supabase()
       .from('profiles')
-      .select('id, full_name, grade, role, school_id')
+      .select('id, email, full_name, grade, role, school_id')
       .eq('id', session.user.id)
       .single();
     if (error) {
@@ -73,7 +94,7 @@ export async function signIn(email: string, password: string): Promise<string | 
     return null;
   }
   if (/invalid login credentials/i.test(error.message)) return 'Неверный email или пароль.';
-  if (/email not confirmed/i.test(error.message)) return 'Email ещё не подтверждён. Обратись к career developer’у.';
+  if (/email not confirmed/i.test(error.message)) return 'Email ещё не подтверждён. Обратись к администратору школы.';
   if (/rate limit|too many/i.test(error.message)) return 'Слишком много попыток. Подожди минуту и попробуй снова.';
   return `Не удалось войти: ${error.message}`;
 }
@@ -105,7 +126,7 @@ export function safeNext(raw: string | null): string {
 
 export const ROLE_LABEL: Record<Role, string> = {
   student: 'Ученик',
-  mentor: 'Ментор',
+  teacher: 'Учитель',
   admin: 'Администратор',
 };
 

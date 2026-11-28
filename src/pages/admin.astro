@@ -6,21 +6,27 @@ import { DOMAINS } from '@/lib/strengths/themes';
 
 <BaseLayout title="Ученики">
   <div class="container py-10 sm:py-14">
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
       <div>
-        <p class="eyebrow">Кабинет ментора</p>
+        <p class="eyebrow" data-role-label>Кабинет учителя</p>
         <h1 class="mt-2 text-3xl font-bold sm:text-4xl">Ученики</h1>
         <p class="mt-2 text-muted" data-summary>Загружаем…</p>
       </div>
-      <label class="relative w-full sm:w-72">
-        <span class="sr-only">Поиск по имени или классу</span>
-        <input type="search" class="field pl-10" placeholder="Имя или класс" data-search />
-        <svg class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      </label>
+      <div class="flex flex-col gap-2 sm:flex-row">
+        <label class="relative sm:w-64">
+          <span class="sr-only">Поиск по имени или email</span>
+          <input type="search" class="field pl-10" placeholder="Имя или email" data-search />
+          <svg class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </label>
+        <label class="sm:w-40">
+          <span class="sr-only">Класс</span>
+          <select class="field" data-grade><option value="">Все классы</option></select>
+        </label>
+        <a href="/admin/import" class="btn btn-primary" data-admin-only hidden><Icon name="download" size={18} /> Импорт данных</a>
+      </div>
     </div>
 
-    <!-- domain distribution across the school -->
-    <div class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-domains>
+    <div class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {DOMAINS.map((d) => (
         <div class:list={['card p-5', `d-${d.id}`]}>
           <p class="text-sm font-semibold" style="color:var(--dc)">{d.name}</p>
@@ -32,40 +38,49 @@ import { DOMAINS } from '@/lib/strengths/themes';
 
     <div class="card mt-8 overflow-hidden">
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[720px] text-left text-sm">
+        <table class="w-full min-w-[960px] text-left text-sm">
           <thead class="border-b border-line bg-paper/60 text-xs uppercase tracking-wide text-muted">
             <tr>
               <th class="px-5 py-3 font-semibold">Ученик</th>
               <th class="px-5 py-3 font-semibold">Класс</th>
-              <th class="px-5 py-3 font-semibold">Топ-5</th>
-              <th class="px-5 py-3 font-semibold">Последний тест</th>
+              <th class="px-5 py-3 font-semibold">Gallup · топ-5</th>
+              <th class="px-5 py-3 font-semibold">MBTI</th>
+              <th class="px-5 py-3 font-semibold">Gardner · ведущие</th>
               <th class="px-5 py-3"><span class="sr-only">Действия</span></th>
             </tr>
           </thead>
           <tbody class="divide-y divide-line" data-rows>
-            <tr><td colspan="5" class="px-5 py-10 text-center text-muted">Загружаем…</td></tr>
+            <tr><td colspan="6" class="px-5 py-10 text-center text-muted">Загружаем…</td></tr>
           </tbody>
         </table>
       </div>
     </div>
 
     <p class="mt-4 flex items-center gap-2 text-xs text-muted">
-      <Icon name="shield" size={14} /> Эту страницу видят только менторы и администраторы школы.
+      <Icon name="shield" size={14} /> Эту страницу видят только учителя и администраторы школы.
     </p>
   </div>
 </BaseLayout>
 
 <script>
-  import { formatDate, requireProfile, supabase, type Profile } from '@/lib/supabase';
+  import { formatDate, requireProfile, supabase, type GardnerRow, type MbtiRow, type MemberRow, type Profile } from '@/lib/supabase';
   import { getTheme, DOMAINS, type DomainId } from '@/lib/strengths/themes';
+  import { mbtiGroup, rankGardner } from '@/lib/assessments';
 
+  interface Attempt { id: string; user_id: string; created_at: string; ranking: string[] }
   interface Row {
-    profile: Profile;
-    latest?: { id: string; created_at: string; ranking: string[] };
+    email: string;
+    name: string;
+    grade: string;
+    hasAccount: boolean;
+    latest?: Attempt;
     attempts: number;
+    mbti?: MbtiRow;
+    gardner?: GardnerRow;
   }
 
   const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
   let rows: Row[] = [];
 
   function leadingDomain(ranking: string[]): DomainId | null {
@@ -79,76 +94,121 @@ import { DOMAINS } from '@/lib/strengths/themes';
     return best;
   }
 
-  function render(filter = '') {
-    const q = filter.trim().toLowerCase();
-    const list = rows.filter((r) => !q || r.profile.full_name.toLowerCase().includes(q) || (r.profile.grade ?? '').toLowerCase().includes(q));
-    const tbody = document.querySelector('[data-rows]')!;
+  const dash = '<span class="text-muted">—</span>';
+
+  function render() {
+    const q = $<HTMLInputElement>('[data-search]').value.trim().toLowerCase();
+    const grade = $<HTMLSelectElement>('[data-grade]').value;
+    const list = rows.filter(
+      (r) => (!grade || r.grade === grade) && (!q || r.name.toLowerCase().includes(q) || r.email.includes(q)),
+    );
+    const tbody = $('[data-rows]');
     if (!list.length) {
-      tbody.innerHTML = `<tr><td colspan="5" class="px-5 py-10 text-center text-muted">${rows.length ? 'Никого не нашли' : 'Пока нет учеников. Аккаунты появятся после регистрации.'}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" class="px-5 py-10 text-center text-muted">${rows.length ? 'Никого не нашли' : 'Пока нет учеников. Добавьте их через «Импорт данных».'}</td></tr>`;
       return;
     }
     tbody.innerHTML = list
       .map((r) => {
-        const chips = r.latest
-          ? r.latest.ranking
-              .slice(0, 5)
-              .map((n) => {
-                const t = getTheme(n);
-                return `<span class="d-${t?.domain ?? 'strategic'} inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium" style="background:var(--dc-soft)"><i class="h-1.5 w-1.5 rounded-full" style="background:var(--dc)"></i>${esc(n)}</span>`;
-              })
-              .join(' ')
-          : '<span class="text-muted">Тест не пройден</span>';
-        return `<tr class="align-top">
-          <td class="px-5 py-4"><p class="font-semibold">${esc(r.profile.full_name || 'Без имени')}</p>${r.profile.role !== 'student' ? `<p class="text-xs text-muted">${r.profile.role === 'admin' ? 'Администратор' : 'Ментор'}</p>` : ''}</td>
-          <td class="px-5 py-4 text-muted">${esc(r.profile.grade ?? '—')}</td>
-          <td class="px-5 py-4"><div class="flex max-w-md flex-wrap gap-1">${chips}</div></td>
-          <td class="whitespace-nowrap px-5 py-4 text-muted">${r.latest ? `${formatDate(r.latest.created_at)}${r.attempts > 1 ? ` · ${r.attempts} попыт.` : ''}` : '—'}</td>
-          <td class="px-5 py-4 text-right">${r.latest ? `<a class="font-semibold text-brand hover:underline" href="/strengths?attempt=${r.latest.id}">Результат</a>` : ''}</td>
+        const gallup = r.latest
+          ? `<div class="flex max-w-xs flex-wrap gap-1">${r.latest.ranking.slice(0, 5).map((n) => {
+              const t = getTheme(n);
+              return `<span class="d-${t?.domain ?? 'strategic'} inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium" style="background:var(--dc-soft)"><i class="h-1.5 w-1.5 rounded-full" style="background:var(--dc)"></i>${esc(n)}</span>`;
+            }).join('')}</div><p class="mt-1 text-xs text-muted">${formatDate(r.latest.created_at)}${r.attempts > 1 ? ` · ${r.attempts} попыт.` : ''}</p>`
+          : dash;
+        const mbti = r.mbti
+          ? `<span class="font-display text-base font-bold" style="color:${mbtiGroup(r.mbti.type).color}">${esc(r.mbti.type)}</span>`
+          : dash;
+        const gardner = r.gardner
+          ? rankGardner(r.gardner.scores).slice(0, 2).map(([it]) => `<span class="mr-1 inline-flex items-center gap-1.5 text-xs font-medium"><i class="h-2 w-2 rounded-full" style="background:${it.color}"></i>${it.name}</span>`).join('')
+          : dash;
+        return `<tr class="align-top transition hover:bg-paper/60">
+          <td class="px-5 py-4"><p class="font-semibold">${esc(r.name || 'Без имени')}</p>
+            <p class="text-xs text-muted">${esc(r.email)}${r.hasAccount ? '' : ' · <span class="text-warn">нет аккаунта</span>'}</p></td>
+          <td class="px-5 py-4 text-muted">${esc(r.grade || '—')}</td>
+          <td class="px-5 py-4">${gallup}</td>
+          <td class="px-5 py-4">${mbti}</td>
+          <td class="px-5 py-4">${gardner}</td>
+          <td class="whitespace-nowrap px-5 py-4 text-right">${r.latest ? `<a class="font-semibold text-brand hover:underline" href="/strengths?attempt=${r.latest.id}">Gallup →</a>` : ''}</td>
         </tr>`;
       })
       .join('');
   }
 
   async function init() {
-    const me = await requireProfile(['mentor', 'admin']);
+    const me = await requireProfile(['teacher', 'admin']);
     if (!me) return;
+    if (me.role === 'admin') {
+      $('[data-admin-only]').hidden = false;
+      $('[data-role-label]').textContent = 'Кабинет администратора';
+    }
 
-    const [profilesRes, attemptsRes] = await Promise.all([
-      supabase().from('profiles').select('id, full_name, grade, role, school_id').order('grade').order('full_name'),
-      supabase().from('strengths_attempts').select('id, user_id, created_at, ranking').order('created_at', { ascending: false }),
+    const db = supabase();
+    const [membersRes, profilesRes, attemptsRes, mbtiRes, gardnerRes] = await Promise.all([
+      db.from('members').select('email, full_name, grade, role'),
+      db.from('profiles').select('id, email, full_name, grade, role, school_id'),
+      db.from('strengths_attempts').select('id, user_id, created_at, ranking').order('created_at', { ascending: false }),
+      db.from('mbti_results').select('email, type, scores, taken_on'),
+      db.from('gardner_results').select('email, scores, taken_on'),
     ]);
-    if (profilesRes.error || attemptsRes.error) {
-      document.querySelector('[data-summary]')!.textContent = 'Не удалось загрузить данные. Обнови страницу.';
+    const failed = [membersRes, profilesRes, attemptsRes, mbtiRes, gardnerRes].find((r) => r.error);
+    if (failed) {
+      console.error(failed.error);
+      $('[data-summary]').textContent = 'Не удалось загрузить данные. Обнови страницу.';
       return;
     }
 
-    const byUser = new Map<string, { id: string; created_at: string; ranking: string[] }[]>();
-    for (const a of attemptsRes.data as { id: string; user_id: string; created_at: string; ranking: string[] }[]) {
-      const list = byUser.get(a.user_id) ?? [];
+    const members = membersRes.data as MemberRow[];
+    const profiles = profilesRes.data as Profile[];
+    const profileByEmail = new Map(profiles.filter((p) => p.email).map((p) => [p.email!, p]));
+    const attemptsByUser = new Map<string, Attempt[]>();
+    for (const a of attemptsRes.data as Attempt[]) {
+      const list = attemptsByUser.get(a.user_id) ?? [];
       list.push(a);
-      byUser.set(a.user_id, list);
+      attemptsByUser.set(a.user_id, list);
+    }
+    const mbtiByEmail = new Map((mbtiRes.data as MbtiRow[]).map((m) => [m.email, m]));
+    const gardnerByEmail = new Map((gardnerRes.data as GardnerRow[]).map((g) => [g.email, g]));
+
+    // Students = roster students + accounts not in the roster
+    const people = new Map<string, { email: string; name: string; grade: string; role: string }>();
+    for (const m of members) people.set(m.email, { email: m.email, name: m.full_name, grade: m.grade ?? '', role: m.role });
+    for (const p of profiles) {
+      if (p.email && !people.has(p.email)) people.set(p.email, { email: p.email, name: p.full_name, grade: p.grade ?? '', role: p.role });
     }
 
-    rows = (profilesRes.data as Profile[]).map((p) => {
-      const list = byUser.get(p.id) ?? [];
-      const row: Row = { profile: p, attempts: list.length };
-      if (list[0]) row.latest = list[0];
-      return row;
-    });
+    rows = [...people.values()]
+      .filter((p) => p.role === 'student')
+      .map((p) => {
+        const profile = profileByEmail.get(p.email);
+        const attempts = profile ? attemptsByUser.get(profile.id) ?? [] : [];
+        const row: Row = { email: p.email, name: p.name, grade: p.grade, hasAccount: Boolean(profile), attempts: attempts.length };
+        if (attempts[0]) row.latest = attempts[0];
+        const mb = mbtiByEmail.get(p.email);
+        if (mb) row.mbti = mb;
+        const gd = gardnerByEmail.get(p.email);
+        if (gd) row.gardner = gd;
+        return row;
+      })
+      .sort((a, b) => a.grade.localeCompare(b.grade, 'ru', { numeric: true }) || a.name.localeCompare(b.name, 'ru'));
 
-    const students = rows.filter((r) => r.profile.role === 'student');
-    const tested = students.filter((r) => r.latest).length;
-    document.querySelector('[data-summary]')!.textContent = `${students.length} учеников · прошли тест: ${tested}`;
+    const withGallup = rows.filter((r) => r.latest).length;
+    const withMbti = rows.filter((r) => r.mbti).length;
+    const withGardner = rows.filter((r) => r.gardner).length;
+    $('[data-summary]').textContent = `${rows.length} учеников · Gallup: ${withGallup} · MBTI: ${withMbti} · Gardner: ${withGardner}`;
 
     const counts = Object.fromEntries(DOMAINS.map((d) => [d.id, 0])) as Record<DomainId, number>;
-    for (const r of students) {
+    for (const r of rows) {
       const d = r.latest && leadingDomain(r.latest.ranking);
       if (d) counts[d]++;
     }
-    for (const d of DOMAINS) document.querySelector(`[data-domain-count="${d.id}"]`)!.textContent = String(counts[d.id]);
+    for (const d of DOMAINS) $(`[data-domain-count="${d.id}"]`).textContent = String(counts[d.id]);
+
+    const grades = [...new Set(rows.map((r) => r.grade).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru', { numeric: true }));
+    $('[data-grade]').insertAdjacentHTML('beforeend', grades.map((g) => `<option value="${esc(g)}">${esc(g)}</option>`).join(''));
 
     render();
-    document.querySelector<HTMLInputElement>('[data-search]')!.addEventListener('input', (e) => render((e.target as HTMLInputElement).value));
+    $('[data-search]').addEventListener('input', render);
+    $('[data-grade]').addEventListener('change', render);
   }
 
   void init();

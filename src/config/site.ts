@@ -13,7 +13,14 @@ export const SITE = {
   locale: 'ru',
 } as const;
 
+/** External assessments. Replace the links with the ones your school uses. */
+export const EXTERNAL_TESTS = {
+  mbti: { url: 'https://www.16personalities.com/ru/test-lichnosti', label: '16Personalities' },
+  gardner: { url: 'https://jobcannon.io/ru/assessments/multiple-intelligences', label: 'JobCannon' },
+} as const;
+
 export const NAV = [
+  { href: '/tests', label: 'Тесты' },
   { href: '/#modules', label: 'Возможности' },
   { href: '/#talents', label: '34 таланта' },
   { href: '/#how', label: 'Как это работает' },

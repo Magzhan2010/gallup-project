@@ -1,0 +1,272 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Icon from '@/components/Icon.astro';
+import { INTELLIGENCES } from '@/lib/assessments';
+
+const templateHeader = ['email', 'full_name', 'grade', 'role', 'mbti', ...INTELLIGENCES.map((i) => i.id)].join(',');
+const templateRow = ['aliya.serikova@dls.edu', 'Aliya Serikova', '10B', 'student', 'INFJ', '72', '85', '64', '40', '55', '90', '78', '35'].join(',');
+---
+
+<BaseLayout title="Импорт данных">
+  <div class="container max-w-6xl py-10 sm:py-14">
+    <a href="/admin" class="inline-flex items-center gap-1.5 text-sm font-semibold text-muted transition hover:text-ink">
+      <Icon name="arrowLeft" size={16} /> К списку учеников
+    </a>
+    <h1 class="mt-5 text-3xl font-bold sm:text-4xl">Импорт учеников и результатов</h1>
+    <p class="mt-3 max-w-3xl text-muted">
+      Добавьте список учеников и их результаты MBTI и теста Гарднера. Существующие записи обновятся по email.
+      Если у ученика ещё нет аккаунта — данные подтянутся автоматически, как только аккаунт будет создан.
+    </p>
+
+    <div class="mt-8 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+      <div class="card p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-lg font-semibold">1. Данные</h2>
+          <label class="btn btn-ghost cursor-pointer px-4 py-2 text-sm">
+            <Icon name="folder" size={16} /> Загрузить CSV
+            <input type="file" accept=".csv,.tsv,.txt,text/csv" class="sr-only" data-file />
+          </label>
+        </div>
+        <label class="mt-4 block">
+          <span class="text-sm text-muted">Или вставьте таблицу из Excel / Google Sheets (вместе со строкой заголовков):</span>
+          <textarea rows="9" class="field mt-2 font-mono text-xs" spellcheck="false" data-input placeholder={`${templateHeader}\n${templateRow}`}></textarea>
+        </label>
+        <div class="mt-4 flex flex-wrap gap-2">
+          <button type="button" class="btn btn-dark" data-action="parse">Проверить</button>
+          <button type="button" class="btn btn-ghost" data-action="template"><Icon name="download" size={16} /> Шаблон CSV</button>
+        </div>
+      </div>
+
+      <div class="card p-6 text-sm">
+        <h2 class="text-lg font-semibold">Какие колонки понимаются</h2>
+        <ul class="mt-4 space-y-2 text-muted">
+          <li><b class="text-ink">email</b> — обязательно (email, почта)</li>
+          <li><b class="text-ink">full_name</b> — имя (name, имя, ФИО)</li>
+          <li><b class="text-ink">grade</b> — класс (class, класс)</li>
+          <li><b class="text-ink">role</b> — student / teacher / admin (ученик, учитель). Если колонки нет — роль не меняется, новым ставится student.</li>
+          <li><b class="text-ink">mbti</b> — тип, напр. INTJ или INTJ-A</li>
+          <li><b class="text-ink">Gardner</b> — по колонке на интеллект: {INTELLIGENCES.map((i) => i.id).join(', ')} (можно по-русски: «лингвистический», «логико-математический»…)</li>
+        </ul>
+        <p class="mt-4 text-xs text-muted">Разделитель — запятая, точка с запятой или табуляция; определяется автоматически.</p>
+      </div>
+    </div>
+
+    <div class="card mt-5 p-6" data-preview-card hidden>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-semibold">2. Предпросмотр</h2>
+          <p class="mt-1 text-sm text-muted" data-preview-summary></p>
+        </div>
+        <button type="button" class="btn btn-primary" data-action="import" disabled>Импортировать</button>
+      </div>
+      <div class="mt-5 max-h-[480px] overflow-auto rounded-xl border border-line">
+        <table class="w-full min-w-[900px] text-left text-xs">
+          <thead class="sticky top-0 bg-paper text-muted"><tr data-preview-head></tr></thead>
+          <tbody class="divide-y divide-line" data-preview-body></tbody>
+        </table>
+      </div>
+      <div class="mt-4" data-status role="status"></div>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { requireProfile, supabase, type Profile, type Role } from '@/lib/supabase';
+  import { INTELLIGENCES, normalizeMbti, type IntelligenceId } from '@/lib/assessments';
+
+  interface Parsed {
+    line: number;
+    email: string;
+    full_name?: string;
+    grade?: string;
+    role?: Role;
+    mbti?: string;
+    gardner?: Partial<Record<IntelligenceId, number>>;
+    errors: string[];
+  }
+
+  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  let me: Profile | null = null;
+  let parsed: Parsed[] = [];
+  let hasRoleColumn = false;
+
+  const norm = (h: string) => h.trim().toLowerCase().replace(/ё/g, 'е').replace(/[\s_]+/g, '-');
+  type ColKey = 'email' | 'full_name' | 'grade' | 'role' | 'mbti';
+  const COLS: Record<ColKey, string[]> = {
+    email: ['email', 'e-mail', 'почта', 'электронная-почта', 'mail'],
+    full_name: ['full-name', 'fullname', 'name', 'имя', 'фио', 'ученик', 'student'],
+    grade: ['grade', 'class', 'класс'],
+    role: ['role', 'роль'],
+    mbti: ['mbti', 'mbti-type', 'тип', 'тип-mbti'],
+  };
+  const ROLES: Record<string, Role> = { student: 'student', ученик: 'student', teacher: 'teacher', учитель: 'teacher', admin: 'admin', админ: 'admin', администратор: 'admin' };
+
+  function splitRows(text: string): string[][] {
+    const firstLine = text.split(/\r?\n/, 1)[0] ?? '';
+    const delim = [',', ';', '\t'].reduce((best, d) => (firstLine.split(d).length > firstLine.split(best).length ? d : best), ',');
+    const rows: string[][] = [];
+    let row: string[] = [];
+    let cell = '';
+    let quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i]!;
+      if (quoted) {
+        if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+        else if (c === '"') quoted = false;
+        else cell += c;
+      } else if (c === '"') quoted = true;
+      else if (c === delim) { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(cell); rows.push(row); row = []; cell = '';
+      } else cell += c;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter((r) => r.some((c) => c.trim()));
+  }
+
+  function parse(text: string) {
+    const rows = splitRows(text.replace(/^﻿/, ''));
+    if (rows.length < 2) throw new Error('Нужна строка заголовков и хотя бы одна строка данных.');
+    const header = rows[0]!.map(norm);
+    const find = (aliases: string[]) => header.findIndex((h) => aliases.includes(h));
+    const idx: Record<ColKey, number> = {
+      email: find(COLS.email), full_name: find(COLS.full_name), grade: find(COLS.grade), role: find(COLS.role), mbti: find(COLS.mbti),
+    };
+    if (idx.email < 0) throw new Error('Не найдена колонка email.');
+    hasRoleColumn = idx.role >= 0;
+    const gIdx = INTELLIGENCES.map((it) => [it.id, find([it.id, ...it.aliases.map(norm)])] as const).filter(([, i]) => i >= 0);
+
+    const seen = new Set<string>();
+    parsed = rows.slice(1).map((r, n) => {
+      const get = (i: number) => (i >= 0 ? (r[i] ?? '').trim() : '');
+      const p: Parsed = { line: n + 2, email: get(idx.email).toLowerCase(), errors: [] };
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(p.email)) p.errors.push('неверный email');
+      else if (seen.has(p.email)) p.errors.push('email повторяется');
+      seen.add(p.email);
+      if (idx.full_name >= 0) p.full_name = get(idx.full_name).slice(0, 120);
+      if (idx.grade >= 0) p.grade = get(idx.grade).slice(0, 20);
+      if (idx.role >= 0) {
+        const raw = get(idx.role).toLowerCase();
+        const role = raw ? ROLES[raw] : 'student';
+        if (role) p.role = role; else p.errors.push(`роль «${raw}»`);
+        if (me && p.email === me.email && p.role !== 'admin') p.errors.push('нельзя снять роль admin с себя');
+      }
+      const rawMbti = get(idx.mbti);
+      if (rawMbti) {
+        const t = normalizeMbti(rawMbti);
+        if (t) p.mbti = t; else p.errors.push(`MBTI «${rawMbti}»`);
+      }
+      const g: Partial<Record<IntelligenceId, number>> = {};
+      for (const [id, i] of gIdx) {
+        const raw = get(i).replace(',', '.').replace('%', '');
+        if (!raw) continue;
+        const v = Number(raw);
+        if (Number.isFinite(v) && v >= 0 && v <= 1000) g[id] = v; else p.errors.push(`${id} «${raw}»`);
+      }
+      if (Object.keys(g).length) p.gardner = g;
+      return p;
+    });
+    renderPreview(gIdx.map(([id]) => id));
+  }
+
+  function renderPreview(gCols: IntelligenceId[]) {
+    const ok = parsed.filter((p) => !p.errors.length);
+    $('[data-preview-card]').hidden = false;
+    $('[data-preview-summary]').innerHTML =
+      `Строк: <b>${parsed.length}</b> · готово к импорту: <b class="text-ok">${ok.length}</b>` +
+      (parsed.length - ok.length ? ` · с ошибками: <b class="text-bad">${parsed.length - ok.length}</b> (будут пропущены)` : '') +
+      ` · MBTI: ${ok.filter((p) => p.mbti).length} · Gardner: ${ok.filter((p) => p.gardner).length}`;
+    $('[data-preview-head]').innerHTML = ['#', 'email', 'имя', 'класс', 'роль', 'MBTI', ...gCols, 'статус']
+      .map((h) => `<th class="px-3 py-2 font-semibold">${h}</th>`).join('');
+    $('[data-preview-body]').innerHTML = parsed.map((p) => `<tr class="${p.errors.length ? 'bg-infl-soft/60' : ''}">
+      <td class="px-3 py-2 text-muted">${p.line}</td>
+      <td class="px-3 py-2">${esc(p.email)}</td>
+      <td class="px-3 py-2">${esc(p.full_name ?? '')}</td>
+      <td class="px-3 py-2">${esc(p.grade ?? '')}</td>
+      <td class="px-3 py-2">${p.role ?? (hasRoleColumn ? '' : '<span class="text-muted">—</span>')}</td>
+      <td class="px-3 py-2 font-semibold">${p.mbti ?? ''}</td>
+      ${gCols.map((id) => `<td class="px-3 py-2 tabular-nums">${p.gardner?.[id] ?? ''}</td>`).join('')}
+      <td class="px-3 py-2">${p.errors.length ? `<span class="text-bad">${esc(p.errors.join(', '))}</span>` : '<span class="text-ok">ok</span>'}</td>
+    </tr>`).join('');
+    const btn = $<HTMLButtonElement>('[data-action="import"]');
+    btn.disabled = !ok.length;
+    btn.textContent = `Импортировать ${ok.length}`;
+    $('[data-status]').innerHTML = '';
+  }
+
+  function status(kind: 'info' | 'ok' | 'bad', html: string) {
+    const c = { info: 'bg-paper text-ink', ok: 'bg-strat-soft text-ok', bad: 'bg-infl-soft text-bad' }[kind];
+    $('[data-status]').innerHTML = `<div class="rounded-xl px-4 py-3 text-sm ${c}">${html}</div>`;
+  }
+
+  async function runImport(btn: HTMLButtonElement) {
+    const ok = parsed.filter((p) => !p.errors.length);
+    if (!ok.length) return;
+    btn.disabled = true;
+    status('info', 'Импортируем…');
+    const db = supabase();
+
+    // Only send columns that exist in the file, so we never wipe data that wasn't provided.
+    const hasName = ok.some((p) => p.full_name !== undefined);
+    const hasGrade = ok.some((p) => p.grade !== undefined);
+    const members = ok.map((p) => {
+      const m: Record<string, string | null> = { email: p.email };
+      if (hasName) m['full_name'] = p.full_name ?? '';
+      if (hasGrade) m['grade'] = p.grade || null;
+      if (hasRoleColumn) m['role'] = p.role ?? 'student';
+      return m;
+    });
+    const r1 = await db.from('members').upsert(members, { onConflict: 'email' });
+    if (r1.error) return fail(btn, r1.error.message);
+
+    const mbti = ok.filter((p) => p.mbti).map((p) => ({ email: p.email, type: p.mbti! }));
+    if (mbti.length) {
+      const r2 = await db.from('mbti_results').upsert(mbti, { onConflict: 'email' });
+      if (r2.error) return fail(btn, r2.error.message);
+    }
+    const gardner = ok.filter((p) => p.gardner).map((p) => ({ email: p.email, scores: p.gardner! }));
+    if (gardner.length) {
+      const r3 = await db.from('gardner_results').upsert(gardner, { onConflict: 'email' });
+      if (r3.error) return fail(btn, r3.error.message);
+    }
+    status('ok', `Готово: ${members.length} учеников, MBTI — ${mbti.length}, Gardner — ${gardner.length}. <a class="font-semibold underline" href="/admin">Открыть список →</a>`);
+    btn.disabled = false;
+  }
+
+  function fail(btn: HTMLButtonElement, msg: string) {
+    status('bad', `Ошибка: ${esc(msg)}. Ничего не потеряно — исправьте данные и попробуйте снова.`);
+    btn.disabled = false;
+  }
+
+  async function init() {
+    me = await requireProfile(['admin']);
+    if (!me) return;
+
+    document.addEventListener('click', (e) => {
+      const btn = (e.target as Element).closest<HTMLButtonElement>('[data-action]');
+      if (!btn) return;
+      const action = btn.dataset['action'];
+      if (action === 'parse') {
+        try { parse($<HTMLTextAreaElement>('[data-input]').value); }
+        catch (err) { $('[data-preview-card]').hidden = false; status('bad', esc((err as Error).message)); }
+      } else if (action === 'import') void runImport(btn);
+      else if (action === 'template') {
+        const csv = '﻿' + ($<HTMLTextAreaElement>('[data-input]').placeholder) + '\n';
+        const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv' })), download: 'dls-students-template.csv' });
+        a.click();
+      }
+    });
+
+    $<HTMLInputElement>('[data-file]').addEventListener('change', async (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (!file) return;
+      const text = await file.text();
+      $<HTMLTextAreaElement>('[data-input]').value = text;
+      try { parse(text); } catch (err) { $('[data-preview-card]').hidden = false; status('bad', esc((err as Error).message)); }
+    });
+  }
+
+  void init();
+</script>

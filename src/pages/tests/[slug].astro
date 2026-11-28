@@ -1,0 +1,204 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Icon from '@/components/Icon.astro';
+import { TESTS, type TestInfo } from '@/data/tests';
+import { DOMAINS, themesOf } from '@/lib/strengths/themes';
+import { INTELLIGENCES, MBTI_AXES, MBTI_TYPES, mbtiGroup } from '@/lib/assessments';
+
+export function getStaticPaths() {
+  return TESTS.map((test) => ({ params: { slug: test.slug }, props: { test } }));
+}
+
+interface Props { test: TestInfo }
+const { test } = Astro.props;
+const others = TESTS.filter((t) => t.slug !== test.slug);
+const ctaAttrs = test.cta.external ? { target: '_blank', rel: 'noopener noreferrer' } : {};
+---
+
+<BaseLayout title={test.full} description={test.tagline}>
+  <!-- HERO -->
+  <section class="relative overflow-hidden" style={`--tc:${test.color};--ts:${test.soft}`}>
+    <div class="pointer-events-none absolute inset-0 -z-10">
+      <div class="bg-grid absolute inset-0"></div>
+      <div class="blob left-[-10%] top-[-25%] h-[420px] w-[420px]" style={`background:${test.color};opacity:.18`}></div>
+    </div>
+    <div class="container pb-14 pt-10 sm:pt-14">
+      <a href="/tests" class="inline-flex items-center gap-1.5 text-sm font-semibold text-muted transition hover:text-ink" data-reveal>
+        <Icon name="arrowLeft" size={16} /> Все тесты
+      </a>
+      <div class="mt-8 grid gap-10 lg:grid-cols-[1.3fr_1fr] lg:items-end">
+        <div>
+          <span class="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold" style="background:var(--ts);color:var(--tc)" data-reveal>
+            <Icon name={test.icon} size={14} /> {test.name}
+          </span>
+          <h1 class="mt-5 text-4xl font-bold leading-[1.08] sm:text-5xl lg:text-[56px]" data-reveal style="--i:1">{test.full}</h1>
+          <p class="lead mt-5 max-w-2xl" data-reveal style="--i:2">{test.intro}</p>
+          <div class="mt-8 flex flex-col items-start gap-2" data-reveal style="--i:3">
+            <a href={test.cta.href} {...ctaAttrs} class="btn btn-lg btn-shine text-white" style="background:var(--tc)">
+              {test.cta.label} <Icon name="arrowRight" size={18} />
+            </a>
+            <span class="text-sm text-muted">{test.cta.note}</span>
+          </div>
+        </div>
+        <dl class="grid grid-cols-2 gap-3" data-stagger>
+          {test.facts.map((f) => (
+            <div class="card p-5" data-reveal>
+              <dt class="text-xs font-medium uppercase tracking-wide text-muted">{f.label}</dt>
+              <dd class="mt-1 font-display text-xl font-semibold">{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHY / GIVES -->
+  <section class="border-y border-line bg-white">
+    <div class="container grid gap-10 py-16 md:grid-cols-2">
+      <div data-reveal>
+        <h2 class="text-2xl font-bold">Зачем проходить</h2>
+        <ul class="mt-5 space-y-3">
+          {test.why.map((w) => (
+            <li class="flex gap-3 text-[15px]"><Icon name="check" size={20} class="mt-0.5 shrink-0" /><span>{w}</span></li>
+          ))}
+        </ul>
+      </div>
+      <div data-reveal style="--i:1">
+        <h2 class="text-2xl font-bold">Что ты получишь</h2>
+        <ul class="mt-5 space-y-3">
+          {test.gives.map((g) => (
+            <li class="flex gap-3 text-[15px]"><Icon name="sparkles" size={20} class="mt-0.5 shrink-0" /><span>{g}</span></li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHAT IT MEASURES -->
+  <section class="section">
+    <div class="container">
+      <h2 class="section-title" data-reveal>{test.measuresTitle}</h2>
+
+      {test.slug === 'gallup' && (
+        <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-stagger>
+          {DOMAINS.map((d) => (
+            <div class:list={['card spotlight p-6', `d-${d.id}`]} data-reveal>
+              <span class="block h-1.5 w-10 rounded-full" style="background:var(--dc)" />
+              <h3 class="mt-4 text-lg font-semibold" style="color:var(--dc)">{d.name}</h3>
+              <p class="mt-1 text-sm text-muted">{d.summary}</p>
+              <p class="mt-4 text-xs leading-relaxed text-ink/70">{themesOf(d.id).map((t) => t.name).join(' · ')}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {test.slug === 'mbti' && (
+        <>
+          <div class="mt-10 grid gap-4 md:grid-cols-2" data-stagger>
+            {MBTI_AXES.map((ax) => (
+              <div class="card spotlight p-6" data-reveal>
+                <p class="text-sm font-semibold text-muted">{ax.question}</p>
+                <div class="mt-4 grid grid-cols-2 gap-3">
+                  {[0, 1].map((k) => (
+                    <div class="rounded-xl bg-paper p-4">
+                      <p class="font-display text-3xl font-bold" style={`color:${test.color}`}>{ax.letters[k]}</p>
+                      <p class="mt-1 font-semibold">{ax.names[k]}</p>
+                      <p class="mt-1 text-sm text-muted">{ax.explain[k]}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+          <h3 class="mt-14 text-xl font-semibold" data-reveal>16 типов</h3>
+          <div class="mt-5 grid grid-cols-4 gap-2 sm:gap-3" data-stagger>
+            {MBTI_TYPES.map((t) => {
+              const g = mbtiGroup(t);
+              return (
+                <div class="rounded-xl border border-line bg-white p-3 text-center transition hover:-translate-y-0.5 hover:shadow-card sm:p-4" data-reveal="fade">
+                  <p class="font-display text-lg font-bold sm:text-2xl" style={`color:${g.color}`}>{t}</p>
+                </div>
+              );
+            })}
+          </div>
+          <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted">
+            {['INTJ', 'INFJ', 'ISTJ', 'ISTP'].map((t) => {
+              const g = mbtiGroup(t);
+              return <span class="inline-flex items-center gap-2"><i class="h-2.5 w-2.5 rounded-full" style={`background:${g.color}`} />{g.name}</span>;
+            })}
+          </div>
+        </>
+      )}
+
+      {test.slug === 'gardner' && (
+        <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-stagger>
+          {INTELLIGENCES.map((it) => (
+            <div class="card spotlight group p-6 transition duration-300 hover:-translate-y-1 hover:shadow-lift" data-reveal>
+              <span class="block h-1.5 w-10 rounded-full transition-all duration-500 group-hover:w-20" style={`background:${it.color}`} />
+              <h3 class="mt-4 text-lg font-semibold">{it.name}</h3>
+              <p class="text-sm font-medium" style={`color:${it.color}`}>{it.short}</p>
+              <p class="mt-3 text-sm text-muted">{it.description}</p>
+              <p class="mt-3 text-xs text-ink/70"><b>Профессии:</b> {it.careers}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  </section>
+
+  <!-- DETAILS -->
+  <section class="section bg-white pt-0 sm:pt-0">
+    <div class="container grid gap-5 pt-16 md:grid-cols-2">
+      {test.sections.map((s, i) => (
+        <article class="card p-7" data-reveal style={`--i:${i}`}>
+          <h2 class="text-xl font-bold">{s.title}</h2>
+          {s.body.map((p) => <p class="mt-3 text-[15px] leading-relaxed text-muted">{p}</p>)}
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <!-- HOW TO -->
+  <section class="section relative overflow-hidden bg-ink-800 text-white">
+    <div class="blob right-[-10%] top-[-30%] h-[420px] w-[420px]" style={`background:${test.color};opacity:.35`}></div>
+    <div class="container relative grid gap-12 lg:grid-cols-[1fr_1fr] lg:items-center">
+      <div data-reveal>
+        <h2 class="section-title text-white">Как пройти</h2>
+        <ol class="mt-8 space-y-5">
+          {test.howTo.map((step, i) => (
+            <li class="flex gap-4">
+              <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/20 font-display text-sm font-semibold">{i + 1}</span>
+              <span class="pt-1.5 text-white/80">{step}</span>
+            </li>
+          ))}
+        </ol>
+        <a href={test.cta.href} {...ctaAttrs} class="btn btn-lg btn-shine mt-10 bg-white text-ink hover:bg-brand-50">
+          {test.cta.label} <Icon name="arrowRight" size={18} />
+        </a>
+      </div>
+      <div class="rounded-2xl border border-white/10 bg-white/5 p-7 backdrop-blur" data-reveal style="--i:1">
+        <p class="flex items-center gap-2 text-sm font-semibold text-white/60"><Icon name="shield" size={16} /> Важно помнить</p>
+        <p class="mt-3 text-lg leading-relaxed text-white/90">{test.limits}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- OTHER TESTS -->
+  <section class="section">
+    <div class="container">
+      <h2 class="text-2xl font-bold" data-reveal>Другие тесты</h2>
+      <div class="mt-6 grid gap-4 md:grid-cols-2" data-stagger>
+        {others.map((o) => (
+          <a href={`/tests/${o.slug}`} class="card spotlight group flex items-center gap-5 p-6 transition hover:-translate-y-0.5 hover:shadow-lift" data-reveal>
+            <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl" style={`background:${o.soft};color:${o.color}`}><Icon name={o.icon} size={24} /></span>
+            <span class="min-w-0 flex-1">
+              <span class="block font-display text-lg font-semibold">{o.name}</span>
+              <span class="block truncate text-sm text-muted">{o.tagline}</span>
+            </span>
+            <Icon name="arrowRight" size={18} class="text-muted transition group-hover:translate-x-1 group-hover:text-ink" />
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

@@ -32,8 +32,10 @@ src/
   pages/
     index.astro             лендинг платформы
     strengths.astro         модуль «Сильные стороны» (тест + результат, ?attempt=<id>)
+    tests/                  раздел «Тесты»: Gallup, MBTI, Gardner (описание + ссылки)
     login.astro  me.astro   вход и личный кабинет
-    admin.astro             кабинет ментора: ученики и их результаты
+    admin.astro             кабинет учителя: ученики и результаты всех тестов
+    admin/import.astro      импорт списка учеников, MBTI и Gardner (только admin)
     api/submit.ts           приём результата → Telegram
   lib/strengths/            движок оценки (scoring v3), темы и домены, парсер топ-5
   data/strengths/           банк из 200 пар с весами (генерируется research/build_v3.py)
@@ -47,9 +49,11 @@ research/                   офлайн-подбор весов (Python, numpy 
 ## Аккаунты и роли
 
 - Самостоятельной регистрации нет: аккаунты создаёт школа (Supabase → Authentication → Users → Add user, «Auto Confirm»).
-  В user metadata можно передать `full_name` и `grade` — профиль создастся автоматически.
-- Роли: `student` (по умолчанию), `mentor`, `admin`. Сменить роль — в Supabase Table Editor → `profiles.role`.
-- Ученик видит только свои данные; ментор и админ — всех учеников своей школы (`/admin`).
+- Список школы — таблица `members` (по email). Имя, класс и роль из неё автоматически переносятся в профиль,
+  в том числе если ученика добавили в список раньше, чем создали аккаунт.
+- Роли: `student` (по умолчанию), `teacher`, `admin`. Менять — через `/admin/import` (колонка role) или `members.role`.
+- Ученик видит только свои данные; учитель и админ — всех учеников своей школы (`/admin`); писать данные может только админ.
+- MBTI и Gardner — таблицы `mbti_results` и `gardner_results`, загружаются на `/admin/import` (CSV или вставка из Excel).
 - Схема и политики: `supabase/migrations/`.
 
 ## Пересчёт весов теста
