@@ -5,7 +5,7 @@
   "type": "module",
   "description": "DLS Compass — student development platform of Divergents Leadership School",
   "engines": {
-    "node": ">=22.18"
+    "node": "22.x"
   },
   "scripts": {
     "dev": "astro dev",
