@@ -4,14 +4,21 @@ export default {
   theme: {
     extend: {
       colors: {
-        paper: '#F1F3F7',
+        paper: '#F4F6FA',
         surface: '#FFFFFF',
         ink: {
-          DEFAULT: '#1B2340',
-          soft: '#2C365A',
+          DEFAULT: '#2B3A67',
+          soft: '#3D4F7A',
         },
-        muted: '#5B6478',
-        line: '#D5DAE3',
+        muted: '#6B7694',
+        line: '#D8DCE6',
+
+        // Brand
+        brand: {
+          DEFAULT: '#2B3A67',
+          accent: '#4B7FE5',
+          light: '#E8EEFB',
+        },
 
         // Talent domains
         exec: '#7B4BC4',

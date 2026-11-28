@@ -28,11 +28,11 @@
   .btn:active {
     transform: translateY(1px);
   }
-  .btn-ink {
-    @apply bg-ink text-white;
+  .btn-brand {
+    @apply bg-brand text-white;
   }
-  .btn-ink:hover {
-    @apply bg-ink-soft;
+  .btn-brand:hover {
+    @apply bg-brand-accent;
   }
   .btn-ghost {
     @apply bg-transparent text-ink;
