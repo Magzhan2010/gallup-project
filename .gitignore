@@ -37,6 +37,11 @@ Thumbs.db
 .vercel
 .env*
 
+# Node / Astro
+node_modules/
+dist/
+.astro/
+
 # Личные данные учеников (пароли, почты, ссылки на отчёты) — НИКОГДА не коммитить
 data_gallup_raw.csv
 data_psychometry_raw.csv

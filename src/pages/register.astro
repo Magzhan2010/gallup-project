@@ -1,0 +1,95 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Регистрация">
+  <section class="pt-16 pb-20 max-w-[400px] mx-auto">
+    <h1 class="text-2xl font-bold text-center mb-2">Создать аккаунт</h1>
+    <p class="text-muted text-center text-sm mb-8">Зарегистрируйтесь, чтобы пройти тест и сохранить результаты</p>
+
+    <form id="register-form" class="space-y-4">
+      <div>
+        <label for="full_name" class="block text-sm font-medium mb-1.5">Полное имя</label>
+        <input
+          type="text"
+          id="full_name"
+          name="full_name"
+          required
+          placeholder="Иванов Иван"
+          class="w-full rounded-tile border border-line bg-paper px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-exec/40 focus:border-exec transition"
+        />
+      </div>
+      <div>
+        <label for="email" class="block text-sm font-medium mb-1.5">Email</label>
+        <input
+          type="email"
+          id="email"
+          name="email"
+          required
+          placeholder="student@dls.school"
+          class="w-full rounded-tile border border-line bg-paper px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-exec/40 focus:border-exec transition"
+        />
+      </div>
+      <div>
+        <label for="password" class="block text-sm font-medium mb-1.5">Пароль</label>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          required
+          minlength="6"
+          placeholder="Минимум 6 символов"
+          class="w-full rounded-tile border border-line bg-paper px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-exec/40 focus:border-exec transition"
+        />
+      </div>
+      <div id="error-msg" class="text-red-600 text-sm hidden"></div>
+      <div id="success-msg" class="text-strat text-sm hidden"></div>
+      <button type="submit" class="btn btn-ink btn-lg w-full" id="submit-btn">Зарегистрироваться</button>
+    </form>
+
+    <p class="text-center text-sm text-muted mt-5">
+      Уже есть аккаунт?
+      <a href="/login" class="text-exec hover:underline font-medium">Войти</a>
+    </p>
+  </section>
+</BaseLayout>
+
+<script>
+  import { supabase } from '@/lib/supabase';
+
+  const form = document.getElementById('register-form') as HTMLFormElement;
+  const errorMsg = document.getElementById('error-msg') as HTMLDivElement;
+  const successMsg = document.getElementById('success-msg') as HTMLDivElement;
+  const submitBtn = document.getElementById('submit-btn') as HTMLButtonElement;
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errorMsg.classList.add('hidden');
+    successMsg.classList.add('hidden');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Создание…';
+
+    const full_name = (form.elements.namedItem('full_name') as HTMLInputElement).value;
+    const email = (form.elements.namedItem('email') as HTMLInputElement).value;
+    const password = (form.elements.namedItem('password') as HTMLInputElement).value;
+
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { full_name, role: 'student' } },
+    });
+
+    if (error) {
+      errorMsg.textContent = error.message;
+      errorMsg.classList.remove('hidden');
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Зарегистрироваться';
+      return;
+    }
+
+    successMsg.textContent = 'Проверьте email для подтверждения регистрации.';
+    successMsg.classList.remove('hidden');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Письмо отправлено';
+  });
+</script>

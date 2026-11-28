@@ -1,0 +1,109 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+const domains = [
+  {
+    key: 'exec',
+    name: 'Исполнение',
+    nameEn: 'Executing',
+    color: 'bg-exec',
+    desc: 'Превращаете идеи в результат. Вы доводите дела до конца благодаря упорству и дисциплине.',
+  },
+  {
+    key: 'infl',
+    name: 'Влияние',
+    nameEn: 'Influencing',
+    color: 'bg-infl',
+    desc: 'Убеждаете и вдохновляете других. Вы умеете донести идею и повести за собой.',
+  },
+  {
+    key: 'rel',
+    name: 'Отношения',
+    nameEn: 'Relationship Building',
+    color: 'bg-rel',
+    desc: 'Строите крепкие связи. Вы объединяете людей и создаёте атмосферу доверия.',
+  },
+  {
+    key: 'strat',
+    name: 'Стратегия',
+    nameEn: 'Strategic Thinking',
+    color: 'bg-strat',
+    desc: 'Анализируете и планируете. Вы видите картину целиком и находите лучший путь.',
+  },
+];
+
+const steps = [
+  { num: '01', title: 'Пройдите тест', desc: '200 вопросов, ~35 минут. Выберите утверждение, которое ближе именно вам.' },
+  { num: '02', title: 'Получите профиль', desc: 'Узнайте свой Топ-5 талантов и доминирующий домен сильных сторон.' },
+  { num: '03', title: 'Развивайтесь', desc: 'Получите персональный план развития и рекомендации от ментора.' },
+];
+---
+
+<BaseLayout title="Главная">
+
+  <!-- Hero -->
+  <section class="pt-16 pb-20 text-center">
+    <div class="inline-flex gap-1 mb-6" aria-hidden="true">
+      <span class="w-3 h-3 rounded-[4px] bg-exec"></span>
+      <span class="w-3 h-3 rounded-[4px] bg-infl"></span>
+      <span class="w-3 h-3 rounded-[4px] bg-rel"></span>
+      <span class="w-3 h-3 rounded-[4px] bg-strat"></span>
+    </div>
+    <h1 class="text-4xl sm:text-5xl font-bold leading-tight max-w-[720px] mx-auto">
+      Раскрой свои <span class="text-exec">сильные</span> стороны
+    </h1>
+    <p class="mt-5 text-lg text-muted max-w-[540px] mx-auto leading-relaxed">
+      Платформа Divergents Leadership School помогает ученикам открыть свои таланты, построить профиль сильных сторон и получить план развития.
+    </p>
+    <div class="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
+      <a href="/test" class="btn btn-ink btn-lg">Пройти тест</a>
+      <a href="#how" class="btn btn-ghost btn-lg">Как это работает</a>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section id="how" class="py-16">
+    <h2 class="text-2xl font-bold text-center mb-12">Как это работает</h2>
+    <div class="grid sm:grid-cols-3 gap-8">
+      {steps.map(s => (
+        <div class="text-center">
+          <span class="inline-flex items-center justify-center w-12 h-12 rounded-tile bg-surface text-ink font-display font-bold text-lg mb-4">
+            {s.num}
+          </span>
+          <h3 class="font-bold text-lg mb-2">{s.title}</h3>
+          <p class="text-muted text-sm leading-relaxed">{s.desc}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- Domains -->
+  <section class="py-16">
+    <h2 class="text-2xl font-bold text-center mb-4">Четыре домена талантов</h2>
+    <p class="text-muted text-center max-w-[520px] mx-auto mb-12">
+      34 таланта CliftonStrengths распределены по четырём доменам. Каждый описывает уникальный способ вносить вклад в команду.
+    </p>
+    <div class="grid sm:grid-cols-2 gap-5">
+      {domains.map(d => (
+        <div class="rounded-card border border-line p-6 hover:shadow-sm transition-shadow">
+          <div class="flex items-center gap-3 mb-3">
+            <span class:list={['w-4 h-4 rounded-[5px]', d.color]}></span>
+            <h3 class="font-bold text-lg">{d.name}</h3>
+            <span class="text-xs text-muted ml-auto">{d.nameEn}</span>
+          </div>
+          <p class="text-sm text-muted leading-relaxed">{d.desc}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="py-16 text-center">
+    <div class="rounded-card bg-surface p-10 sm:p-14">
+      <h2 class="text-2xl font-bold mb-3">Готовы узнать свои таланты?</h2>
+      <p class="text-muted mb-7 max-w-[440px] mx-auto">Тест занимает около 35 минут. Результаты сохранятся в вашем профиле.</p>
+      <a href="/test" class="btn btn-ink btn-lg">Начать тест</a>
+    </div>
+  </section>
+
+</BaseLayout>

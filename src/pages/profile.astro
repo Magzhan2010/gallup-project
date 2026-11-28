@@ -1,0 +1,94 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Профиль">
+  <section class="pt-12 pb-20">
+    <div id="loading" class="text-center text-muted py-20">Загрузка профиля…</div>
+
+    <div id="profile-content" class="hidden">
+      <div class="flex items-center gap-5 mb-10">
+        <div class="w-16 h-16 rounded-full bg-surface flex items-center justify-center text-2xl font-bold text-muted" id="avatar">
+          ?
+        </div>
+        <div>
+          <h1 class="text-2xl font-bold" id="user-name">—</h1>
+          <p class="text-muted text-sm" id="user-role">—</p>
+        </div>
+        <button class="btn btn-ghost text-sm ml-auto" id="logout-btn">Выйти</button>
+      </div>
+
+      <div class="rounded-card border border-line p-6 mb-6">
+        <h2 class="font-bold text-lg mb-3">Результаты теста</h2>
+        <div id="no-results">
+          <p class="text-muted text-sm mb-4">Вы ещё не проходили тест сильных сторон.</p>
+          <a href="/test" class="btn btn-ink">Пройти тест</a>
+        </div>
+        <div id="results" class="hidden">
+          <p class="text-sm text-muted mb-4">Ваш Топ-5 талантов:</p>
+          <ol id="top5-list" class="space-y-2"></ol>
+        </div>
+      </div>
+
+      <div class="rounded-card border border-line p-6">
+        <h2 class="font-bold text-lg mb-3">Информация</h2>
+        <dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+          <dt class="text-muted">Email</dt>
+          <dd id="user-email">—</dd>
+          <dt class="text-muted">Дата регистрации</dt>
+          <dd id="user-date">—</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div id="not-auth" class="hidden text-center py-20">
+      <p class="text-muted mb-4">Войдите, чтобы увидеть свой профиль</p>
+      <a href="/login" class="btn btn-ink">Войти</a>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { supabase } from '@/lib/supabase';
+
+  const loading = document.getElementById('loading')!;
+  const profileContent = document.getElementById('profile-content')!;
+  const notAuth = document.getElementById('not-auth')!;
+
+  async function init() {
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+      loading.classList.add('hidden');
+      notAuth.classList.remove('hidden');
+      return;
+    }
+
+    const meta = user.user_metadata;
+    document.getElementById('user-name')!.textContent = meta.full_name || user.email || '—';
+    document.getElementById('user-role')!.textContent =
+      meta.role === 'admin' ? 'Администратор' :
+      meta.role === 'mentor' ? 'Ментор' : 'Ученик';
+    document.getElementById('user-email')!.textContent = user.email || '—';
+    document.getElementById('user-date')!.textContent =
+      new Date(user.created_at).toLocaleDateString('ru-RU');
+
+    const initials = (meta.full_name || '?')
+      .split(' ')
+      .map((w: string) => w[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase();
+    document.getElementById('avatar')!.textContent = initials;
+
+    loading.classList.add('hidden');
+    profileContent.classList.remove('hidden');
+  }
+
+  document.getElementById('logout-btn')?.addEventListener('click', async () => {
+    await supabase.auth.signOut();
+    window.location.href = '/';
+  });
+
+  init();
+</script>

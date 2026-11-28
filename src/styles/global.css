@@ -1,0 +1,53 @@
+@import url('https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Onest:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-paper text-ink font-body text-[17px] leading-relaxed antialiased;
+    margin: 0;
+  }
+  h1, h2, h3 {
+    @apply font-display font-bold tracking-tight;
+  }
+  :focus-visible {
+    @apply outline-2 outline-rel outline-offset-2 rounded-md;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply border-0 rounded-pill font-semibold text-base transition-all duration-150;
+    padding: 13px 26px;
+  }
+  .btn:active {
+    transform: translateY(1px);
+  }
+  .btn-ink {
+    @apply bg-ink text-white;
+  }
+  .btn-ink:hover {
+    @apply bg-ink-soft;
+  }
+  .btn-ghost {
+    @apply bg-transparent text-ink;
+    box-shadow: inset 0 0 0 1.5px theme('colors.line');
+  }
+  .btn-ghost:hover {
+    box-shadow: inset 0 0 0 1.5px theme('colors.ink.DEFAULT');
+  }
+  .btn-lg {
+    @apply text-lg;
+    padding: 17px 36px;
+  }
+
+  .domain-exec { --dc: theme('colors.exec'); }
+  .domain-infl { --dc: theme('colors.infl'); }
+  .domain-rel  { --dc: theme('colors.rel'); }
+  .domain-strat { --dc: theme('colors.strat'); }
+}

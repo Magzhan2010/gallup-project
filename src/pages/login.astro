@@ -1,0 +1,77 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Вход">
+  <section class="pt-16 pb-20 max-w-[400px] mx-auto">
+    <h1 class="text-2xl font-bold text-center mb-2">Войти в DLS Platform</h1>
+    <p class="text-muted text-center text-sm mb-8">Введите email для входа или регистрации</p>
+
+    <div id="auth-root">
+      <form id="auth-form" class="space-y-4">
+        <div>
+          <label for="email" class="block text-sm font-medium mb-1.5">Email</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            required
+            placeholder="student@dls.school"
+            class="w-full rounded-tile border border-line bg-paper px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-exec/40 focus:border-exec transition"
+          />
+        </div>
+        <div>
+          <label for="password" class="block text-sm font-medium mb-1.5">Пароль</label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            required
+            minlength="6"
+            placeholder="Минимум 6 символов"
+            class="w-full rounded-tile border border-line bg-paper px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-exec/40 focus:border-exec transition"
+          />
+        </div>
+        <div id="error-msg" class="text-red-600 text-sm hidden"></div>
+        <button type="submit" class="btn btn-ink btn-lg w-full" id="submit-btn">Войти</button>
+      </form>
+
+      <p class="text-center text-sm text-muted mt-5">
+        Нет аккаунта?
+        <a href="/register" class="text-exec hover:underline font-medium">Зарегистрироваться</a>
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  import { supabase } from '@/lib/supabase';
+
+  const form = document.getElementById('auth-form') as HTMLFormElement;
+  const errorMsg = document.getElementById('error-msg') as HTMLDivElement;
+  const submitBtn = document.getElementById('submit-btn') as HTMLButtonElement;
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errorMsg.classList.add('hidden');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Вход…';
+
+    const email = (form.elements.namedItem('email') as HTMLInputElement).value;
+    const password = (form.elements.namedItem('password') as HTMLInputElement).value;
+
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+
+    if (error) {
+      errorMsg.textContent = error.message === 'Invalid login credentials'
+        ? 'Неверный email или пароль'
+        : error.message;
+      errorMsg.classList.remove('hidden');
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Войти';
+      return;
+    }
+
+    window.location.href = '/profile';
+  });
+</script>

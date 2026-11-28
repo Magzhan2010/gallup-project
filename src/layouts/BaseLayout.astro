@@ -1,0 +1,30 @@
+---
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import '@/styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description = 'Цифровая экосистема Divergents Leadership School — тест сильных сторон, профиль ученика и план развития.' } = Astro.props;
+---
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{title} — DLS Platform</title>
+  <meta name="description" content={description} />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='15' height='15' rx='3' fill='%237B4BC4'/%3E%3Crect x='17' width='15' height='15' rx='3' fill='%23E8772E'/%3E%3Crect y='17' width='15' height='15' rx='3' fill='%232C7BD6'/%3E%3Crect x='17' y='17' width='15' height='15' rx='3' fill='%232F9E6A'/%3E%3C/svg%3E" />
+</head>
+<body class="min-h-screen flex flex-col">
+  <Header />
+  <main class="max-w-[1160px] mx-auto px-6 pb-16 flex-1 w-full">
+    <slot />
+  </main>
+  <Footer />
+</body>
+</html>

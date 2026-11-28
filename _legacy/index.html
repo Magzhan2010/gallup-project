@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gallup Copy — тест сильных сторон</title>
+  <meta name="description" content="200 пар утверждений — и ты узнаешь порядок своих 34 талантов по модели CliftonStrengths.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Onest:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='15' height='15' rx='3' fill='%237B4BC4'/%3E%3Crect x='17' width='15' height='15' rx='3' fill='%23E8772E'/%3E%3Crect y='17' width='15' height='15' rx='3' fill='%232C7BD6'/%3E%3Crect x='17' y='17' width='15' height='15' rx='3' fill='%232F9E6A'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="./" aria-label="Gallup Copy — на главную">
+    <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <span class="brand-name">Gallup Copy</span>
+  </a>
+  <span class="topbar-meta" id="header-meta">200 вопросов</span>
+</header>
+
+<main>
+
+  <!-- ============== ГЛАВНАЯ ============== -->
+  <section id="welcome" class="welcome">
+    <div class="welcome-text">
+      <h1>Какие из&nbsp;34 талантов сильнее всего в&nbsp;тебе?</h1>
+      <p class="lead">
+        Ответь на 200 пар утверждений — и тест расставит все 34 таланта по порядку,
+        как это делает Gallup CliftonStrengths. Таланты делятся на четыре домена:
+        как ты действуешь, влияешь, строишь отношения и думаешь.
+      </p>
+
+      <ul class="legend" aria-label="Домены талантов">
+        <li class="d-exec">Исполнение</li>
+        <li class="d-infl">Влияние</li>
+        <li class="d-rel">Отношения</li>
+        <li class="d-strat">Стратегия</li>
+      </ul>
+
+      <div class="welcome-actions">
+        <button id="start-btn" class="btn btn-ink btn-lg">Начать тест</button>
+        <p class="hint">Ответы сохраняются в браузере — можно закрыть вкладку и продолжить позже.</p>
+      </div>
+
+      <p class="note">
+        Это экспериментальная копия. В проверке на 11 учениках в среднем 2–3 темы из топ-5
+        совпали с настоящим отчётом Gallup. Смотри на результат как на подсказку, а не приговор.
+      </p>
+    </div>
+
+    <div class="mosaic mosaic-hero" id="hero-mosaic" aria-hidden="true"></div>
+  </section>
+
+  <!-- ============== ТЕСТ ============== -->
+  <section id="test" class="test hidden" aria-live="polite">
+    <div class="progress">
+      <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+      <div class="progress-text">
+        <span>Вопрос <b id="q-current">1</b> из 200</span>
+        <span>Отвечено <b id="progress-pct">0%</b></span>
+      </div>
+    </div>
+
+    <h2 class="question">Что про тебя больше?</h2>
+
+    <div class="duel">
+      <button class="side side-left" id="stmt-left" data-side="left">
+        <span class="side-key">A</span>
+        <span class="side-text" id="left-text"></span>
+      </button>
+      <button class="side side-right" id="stmt-right" data-side="right">
+        <span class="side-key">Б</span>
+        <span class="side-text" id="right-text"></span>
+      </button>
+    </div>
+
+    <div class="scale" id="scale" role="group" aria-label="Насколько утверждение про тебя">
+      <button data-val="1" class="scale-btn s-far"><span class="dotbox"><span class="dot"></span></span><span class="lbl">Точно A</span></button>
+      <button data-val="2" class="scale-btn s-near"><span class="dotbox"><span class="dot"></span></span><span class="lbl">Скорее A</span></button>
+      <button data-val="3" class="scale-btn s-mid"><span class="dotbox"><span class="dot"></span></span><span class="lbl">Поровну</span></button>
+      <button data-val="4" class="scale-btn s-near"><span class="dotbox"><span class="dot"></span></span><span class="lbl">Скорее Б</span></button>
+      <button data-val="5" class="scale-btn s-far"><span class="dotbox"><span class="dot"></span></span><span class="lbl">Точно Б</span></button>
+    </div>
+
+    <div class="test-nav">
+      <button id="prev-btn" class="btn btn-ghost">Назад</button>
+      <p class="keys">Клавиши: <kbd>1</kbd>–<kbd>5</kbd> для шкалы, <kbd>A</kbd> и <kbd>D</kbd> для сторон</p>
+      <button id="finish-btn" class="btn btn-ink hidden">Показать результат</button>
+    </div>
+  </section>
+
+  <!-- ============== РЕЗУЛЬТАТ ============== -->
+  <section id="results" class="results hidden">
+
+    <div class="results-head">
+      <div>
+        <h1>Твои сильные стороны</h1>
+        <p class="lead">Каждая колонка — один домен, таланты в ней идут от сильного к слабому. Чем ярче клетка, тем выше талант в общем списке. Пять самых сильных обведены и пронумерованы.</p>
+      </div>
+      <div class="mosaic mosaic-result" id="result-mosaic"></div>
+    </div>
+
+    <h2 class="block-title">Топ-5</h2>
+    <ol class="top5" id="top-grid"></ol>
+
+    <h2 class="block-title">Домены</h2>
+    <div class="domains" id="domains-grid"></div>
+
+    <h2 class="block-title">Все 34 таланта по порядку</h2>
+    <ol class="ladder" id="all-themes"></ol>
+
+    <!-- ===== Сравнение с настоящим Gallup ===== -->
+    <div class="compare">
+      <h2>Проходил настоящий Gallup?</h2>
+      <p class="compare-sub">
+        Отправь свой настоящий топ-5 — так мы проверим, насколько точен тест, и сделаем его лучше.
+      </p>
+
+      <div class="field">
+        <label for="user-name">Имя, как в отчёте Gallup</label>
+        <input id="user-name" type="text" autocomplete="name" placeholder="Например, Alexandr-34">
+        <div id="name-lookup-status"></div>
+      </div>
+
+      <div id="gallup-section">
+        <div class="field">
+          <label for="gallup-text-input">Твой топ-5 из отчёта Gallup</label>
+          <textarea id="gallup-text-input" rows="3" placeholder="Strategic, Achiever, Context, Deliberative, Discipline"></textarea>
+          <div id="gallup-text-preview" class="preview"></div>
+        </div>
+
+        <details class="fold">
+          <summary>Выбрать темы кликами</summary>
+          <p class="fold-text">Нажимай темы по порядку: первая — твоя тема №1.</p>
+          <div id="gallup-chips" class="chips"></div>
+        </details>
+
+        <details class="fold">
+          <summary>Где найти свой топ-5?</summary>
+          <p class="fold-text">
+            В PDF-отчёте Gallup это первая страница — список из пяти тем под заголовком
+            «Top 5 Themes» или «Сильные стороны». Скопируй пять названий в поле выше.
+            Не помнишь точно — лучше пропусти: неверные данные портят обучение.
+          </p>
+        </details>
+
+        <div id="gallup-meta" class="meta hidden">
+          <fieldset>
+            <legend>Когда ты проходил Gallup?</legend>
+            <label class="opt"><input type="radio" name="gallup-date" value="lt3m"><span>Меньше 3 месяцев назад</span></label>
+            <label class="opt"><input type="radio" name="gallup-date" value="3to6m"><span>3–6 месяцев назад</span></label>
+            <label class="opt"><input type="radio" name="gallup-date" value="6to12m"><span>6–12 месяцев назад</span></label>
+            <label class="opt"><input type="radio" name="gallup-date" value="gt1y"><span>Больше года назад</span></label>
+            <label class="opt"><input type="radio" name="gallup-date" value="unknown"><span>Не помню</span></label>
+          </fieldset>
+          <fieldset>
+            <legend>Насколько ты уверен в этом топ-5?</legend>
+            <label class="opt"><input type="radio" name="gallup-confidence" value="pdf"><span>Только что посмотрел в PDF</span></label>
+            <label class="opt"><input type="radio" name="gallup-confidence" value="good"><span>Хорошо помню</span></label>
+            <label class="opt"><input type="radio" name="gallup-confidence" value="rough"><span>Помню примерно</span></label>
+            <label class="opt"><input type="radio" name="gallup-confidence" value="guess"><span>Угадываю</span></label>
+          </fieldset>
+          <p class="fold-text">Свежие и проверенные по PDF ответы учитываются при обучении с бо́льшим весом.</p>
+        </div>
+      </div>
+
+      <div class="submit-row">
+        <button id="submit-btn" class="btn btn-ink">Отправить результат</button>
+        <button id="restart-btn" class="btn btn-ghost">Пройти заново</button>
+      </div>
+      <div id="submit-status" class="hidden"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <p>Открытый учебный проект. Тест считается прямо в браузере. Ответы отправляются разработчику, только если ты нажмёшь «Отправить результат».</p>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
