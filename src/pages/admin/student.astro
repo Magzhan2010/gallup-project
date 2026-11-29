@@ -1,0 +1,137 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Icon from '@/components/Icon.astro';
+---
+
+<BaseLayout title="Профиль ученика">
+  <div class="container space-y-10 py-8 sm:py-10">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <a href="/admin" class="inline-flex items-center gap-1.5 text-sm font-semibold text-muted transition hover:text-ink"><Icon name="arrowLeft" size={16} /> К списку учеников</a>
+      <a href="#" class="btn btn-ghost px-4 py-2 text-sm" data-report-link><Icon name="download" size={16} /> Отчёт для родителей</a>
+    </div>
+
+    <div class="animate-pulse space-y-4" data-loading><div class="h-40 rounded-2xl bg-line/60"></div><div class="h-48 rounded-2xl bg-line/60"></div></div>
+
+    <div class="space-y-12" data-content hidden>
+      <div data-header></div>
+
+      <section class="space-y-5">
+        <h2 class="text-2xl font-semibold">Заметки и встречи</h2>
+        <form class="card grid gap-3 p-5 sm:grid-cols-[180px_1fr_auto] sm:items-start" data-note-form>
+          <select name="kind" class="field"><option value="meeting">🤝 Встреча</option><option value="note">📝 Заметка</option><option value="recommendation">💡 Рекомендация</option></select>
+          <textarea name="body" rows="2" maxlength="4000" class="field" placeholder="Что обсудили, договорённости, рекомендации… Ученик увидит эту запись в кабинете." required></textarea>
+          <button type="submit" class="btn btn-primary">Добавить</button>
+        </form>
+        <div data-notes></div>
+      </section>
+
+      <section data-badges></section>
+      <section class="space-y-5"><h2 class="text-2xl font-semibold">Сильные стороны</h2><div data-strengths></div></section>
+      <section class="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
+        <div class="space-y-5"><h2 class="text-2xl font-semibold">MBTI</h2><div data-mbti></div></div>
+        <div class="space-y-5"><h2 class="text-2xl font-semibold">Gardner</h2><div data-gardner></div></div>
+      </section>
+      <section class="space-y-5"><h2 class="text-2xl font-semibold">Показатели DLS</h2><div data-dls></div></section>
+      <section class="space-y-5"><h2 class="text-2xl font-semibold">Карьерная карта</h2><div data-career></div></section>
+      <section class="space-y-5"><h2 class="text-2xl font-semibold">Портфолио</h2><div data-portfolio></div></section>
+      <section class="grid gap-6 lg:grid-cols-2">
+        <div class="space-y-5"><h2 class="text-2xl font-semibold">Цели</h2><div data-goals></div></div>
+        <div class="space-y-5"><h2 class="text-2xl font-semibold">Поступление</h2><div data-apps></div></div>
+      </section>
+      <section class="space-y-5"><h2 class="text-2xl font-semibold">Официальный Gallup</h2><div data-official></div></section>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { requireProfile, signedUrls, supabase } from '@/lib/supabase';
+  import { loadStudent, type StudentData } from '@/lib/student';
+  import {
+    animateIn, applicationsPreview, badgesHtml, careerHtml, dlsHtml, empty, esc, gardnerHtml, goalsPreview, headerHtml,
+    mbtiHtml, notesHtml, officialHtml, portfolioCard, strengthsHtml,
+  } from '@/lib/views';
+
+  const set = (sel: string, html: string) => (document.querySelector(sel)!.innerHTML = html);
+  let d: StudentData;
+  let myId = '';
+  let myName = '';
+
+  async function renderPortfolio() {
+    if (!d.portfolio.length) {
+      set('[data-portfolio]', empty('Портфолио пустое.'));
+      return;
+    }
+    const files = await signedUrls('portfolio', d.portfolio.map((i) => i.file_path ?? '').filter(Boolean));
+    set('[data-portfolio]', `<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">${d.portfolio.map((i) => portfolioCard(i, files.get(i.file_path ?? ''),
+      `<button type="button" class="text-sm font-semibold ${i.verified ? 'text-muted' : 'text-ok'} hover:underline" data-verify="${esc(i.id)}:${i.verified ? '0' : '1'}">${i.verified ? 'Снять подтверждение' : '✓ Подтвердить'}</button>`)).join('')}</div>`);
+  }
+
+  async function reload() {
+    d = await loadStudent(d.email);
+    set('[data-notes]', notesHtml(d.notes, { myId }));
+    set('[data-badges]', badgesHtml(d));
+    await renderPortfolio();
+  }
+
+  async function init() {
+    const me = await requireProfile(['teacher', 'admin']);
+    if (!me) return;
+    myId = me.id;
+    myName = me.full_name;
+    const email = (new URLSearchParams(location.search).get('email') ?? '').toLowerCase();
+    if (!email) { location.replace('/admin'); return; }
+    document.querySelector<HTMLAnchorElement>('[data-report-link]')!.href = `/me/report?email=${encodeURIComponent(email)}`;
+
+    d = await loadStudent(email);
+    if (!d.member && !d.profile) {
+      set('[data-loading]', empty('Ученик не найден или нет доступа.', '/admin', 'К списку'));
+      return;
+    }
+    document.title = `${d.member?.full_name ?? email} — DLS Compass`;
+    set('[data-header]', headerHtml(d, { own: false }));
+    set('[data-notes]', notesHtml(d.notes, { myId }));
+    set('[data-badges]', badgesHtml(d));
+    set('[data-strengths]', strengthsHtml(d, { linkBase: '' }));
+    set('[data-mbti]', mbtiHtml(d));
+    set('[data-gardner]', gardnerHtml(d));
+    set('[data-dls]', dlsHtml(d));
+    set('[data-career]', careerHtml(d, 3));
+    set('[data-goals]', goalsPreview(d.goals, 10));
+    set('[data-apps]', applicationsPreview(d.applications, 10));
+    set('[data-official]', officialHtml(d));
+    await renderPortfolio();
+
+    document.querySelector<HTMLElement>('[data-loading]')!.hidden = true;
+    document.querySelector<HTMLElement>('[data-content]')!.hidden = false;
+    animateIn();
+
+    document.querySelector<HTMLFormElement>('[data-note-form]')!.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.currentTarget as HTMLFormElement;
+      const body = (f.elements.namedItem('body') as HTMLTextAreaElement).value.trim();
+      if (!body) return;
+      const kind = (f.elements.namedItem('kind') as HTMLSelectElement).value;
+      const { error } = await supabase().from('mentor_notes').insert({ email: d.email, kind, body, author_name: myName });
+      if (error) { alert(`Не удалось сохранить: ${error.message}`); return; }
+      f.reset();
+      await reload();
+    });
+
+    document.addEventListener('click', async (e) => {
+      const t = e.target as Element;
+      const v = t.closest<HTMLElement>('[data-verify]');
+      if (v) {
+        const [id, val] = v.dataset['verify']!.split(':');
+        await supabase().from('portfolio_items').update({ verified: val === '1' }).eq('id', id!);
+        await reload();
+      }
+      const del = t.closest<HTMLElement>('[data-delete-note]');
+      if (del && confirm('Удалить заметку?')) {
+        await supabase().from('mentor_notes').delete().eq('id', del.dataset['deleteNote']!);
+        await reload();
+      }
+    });
+  }
+
+  void init();
+</script>

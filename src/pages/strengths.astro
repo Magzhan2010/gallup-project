@@ -229,8 +229,6 @@ const scale = [
   .q-anim .side-card { animation: q-in .45s cubic-bezier(.16,1,.3,1) both; }
   .q-anim .side-card[data-side='right'] { animation-delay: 60ms; }
   @keyframes q-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-  .pop-in { animation: pop-in .6s cubic-bezier(.16,1,.3,1) both; animation-delay: calc(var(--i, 0) * 80ms + 300ms); }
-  @keyframes pop-in { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
   [data-scale] [data-val] > span > span { transition: transform .2s cubic-bezier(.34,1.56,.64,1), background-color .2s, border-color .2s; }
   [data-scale] [data-val]:hover > span > span { transform: scale(1.15); }
   [data-scale] [data-val][aria-checked='true'] > span > span { transform: scale(1.1); }

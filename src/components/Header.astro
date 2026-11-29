@@ -9,7 +9,7 @@ const { compact = false } = Astro.props;
 ---
 
 <header
-  class="sticky top-0 z-40 border-b border-transparent bg-paper/85 backdrop-blur-md transition-colors data-[scrolled=true]:border-line"
+  class="sticky top-0 print:hidden z-40 border-b border-transparent bg-paper/85 backdrop-blur-md transition-colors data-[scrolled=true]:border-line"
   data-header
 >
   <div class="container flex h-[var(--header-h)] items-center justify-between gap-4">
@@ -55,9 +55,15 @@ const { compact = false } = Astro.props;
             <p class="text-xs text-muted" data-auth-role></p>
           </div>
           <nav class="py-1 text-sm">
-            <a href="/me" class="block rounded-lg px-3 py-2 hover:bg-paper">Мой кабинет</a>
+            <a href="/me" class="block rounded-lg px-3 py-2 hover:bg-paper">Мой профиль</a>
+            <a href="/me/portfolio" class="block rounded-lg px-3 py-2 hover:bg-paper">Портфолио</a>
+            <a href="/me/goals" class="block rounded-lg px-3 py-2 hover:bg-paper">Цели</a>
+            <a href="/me/admissions" class="block rounded-lg px-3 py-2 hover:bg-paper">Поступление</a>
             <a href="/tests" class="block rounded-lg px-3 py-2 hover:bg-paper">Тесты</a>
+            <div class="my-1 border-t border-line" data-auth-staff hidden></div>
             <a href="/admin" class="block rounded-lg px-3 py-2 hover:bg-paper" data-auth-staff hidden>Ученики</a>
+            <a href="/admin/teams" class="block rounded-lg px-3 py-2 hover:bg-paper" data-auth-staff hidden>Команды</a>
+            <a href="/admin/analytics" class="block rounded-lg px-3 py-2 hover:bg-paper" data-auth-staff hidden>Аналитика</a>
             <a href="/admin/import" class="block rounded-lg px-3 py-2 hover:bg-paper" data-auth-admin hidden>Импорт данных</a>
           </nav>
           <button type="button" class="w-full rounded-lg px-3 py-2 text-left text-sm text-bad hover:bg-paper" data-auth-signout>
@@ -70,7 +76,7 @@ const { compact = false } = Astro.props;
 </header>
 
 <script>
-  import { getProfile, initials, isConfigured, ROLE_LABEL, signOut } from '@/lib/supabase';
+  import { getProfile, initials, isConfigured, ROLE_LABEL, roleLabel, signOut } from '@/lib/supabase';
 
   const header = document.querySelector<HTMLElement>('[data-header]');
   const onScroll = () => header?.setAttribute('data-scrolled', String(window.scrollY > 4));
@@ -92,8 +98,8 @@ const { compact = false } = Astro.props;
     $('[data-auth-initials]')!.textContent = initials(name);
     $('[data-auth-name]')!.textContent = name.split(' ')[0] ?? name;
     $('[data-auth-fullname]')!.textContent = name;
-    $('[data-auth-role]')!.textContent = [ROLE_LABEL[profile.role], profile.grade].filter(Boolean).join(' · ');
-    $('[data-auth-staff]')!.hidden = profile.role === 'student';
+    $('[data-auth-role]')!.textContent = profile.grade ? `${roleLabel(profile.role, null, profile.grade)} · ${profile.grade} класс` : ROLE_LABEL[profile.role];
+    document.querySelectorAll<HTMLElement>('[data-auth-staff]').forEach((el) => (el.hidden = profile.role === 'student'));
     $('[data-auth-admin]')!.hidden = profile.role !== 'admin';
     menu.hidden = false;
   }

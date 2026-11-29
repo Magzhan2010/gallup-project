@@ -23,6 +23,69 @@ export interface MemberRow {
   english_level?: string | null;
   photo_path?: string | null;
   synced_at?: string | null;
+  position?: string | null;
+  dls_stats?: DlsStats | null;
+}
+
+export interface DlsStats {
+  overallScore?: number;
+  overall?: Partial<Record<'academ' | 'sport' | 'behavior' | 'leadership' | 'careerDev' | 'reading', number>>;
+  academic?: { average?: number; participation?: number };
+  reading?: { score?: number; league?: string; level?: string; pagesPerWeek?: number; genres?: string };
+  leadership?: { score?: number; league?: string; service?: number; tutoring?: number; initiatives?: number };
+  careerDev?: { score?: number; essay?: number; internships?: number; skills?: number; selfAwareness?: number };
+  sport?: { overall?: number; achievements?: string };
+  behavior?: { score?: number; violations?: number };
+}
+
+export type PortfolioKind = 'olympiad' | 'project' | 'certificate' | 'volunteering' | 'award' | 'internship' | 'sport' | 'other';
+
+export interface PortfolioItem {
+  id: string;
+  email: string;
+  kind: PortfolioKind;
+  title: string;
+  org: string | null;
+  happened_on: string | null;
+  description: string | null;
+  url: string | null;
+  file_path: string | null;
+  verified: boolean;
+  created_at: string;
+}
+
+export interface GoalStep { text: string; done: boolean }
+export interface Goal {
+  id: string;
+  email: string;
+  title: string;
+  area: 'academic' | 'career' | 'personal' | 'leadership' | 'sport' | 'reading';
+  due_on: string | null;
+  status: 'todo' | 'doing' | 'done';
+  steps: GoalStep[];
+  created_at: string;
+}
+
+export interface Application {
+  id: string;
+  email: string;
+  university: string;
+  country: string | null;
+  program: string | null;
+  deadline: string | null;
+  status: 'planning' | 'preparing' | 'submitted' | 'accepted' | 'waitlist' | 'rejected';
+  checklist: GoalStep[];
+  notes: string | null;
+}
+
+export interface MentorNote {
+  id: string;
+  email: string;
+  author_id: string;
+  author_name: string;
+  kind: 'note' | 'meeting' | 'recommendation';
+  body: string;
+  created_at: string;
 }
 
 export interface GallupReportRow {
@@ -137,6 +200,12 @@ export async function requireProfile(roles?: Role[]): Promise<Profile | null> {
 /** Only allow same-site relative redirects after login. */
 export function safeNext(raw: string | null): string {
   return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/me';
+}
+
+/** "Ученик · Career Developer", "Учитель", … */
+export function roleLabel(role: Role, position?: string | null, grade?: string | null): string {
+  const base = grade && role !== 'teacher' ? 'Ученик' : ROLE_LABEL[role];
+  return [base, position].filter(Boolean).join(' · ');
 }
 
 export const ROLE_LABEL: Record<Role, string> = {

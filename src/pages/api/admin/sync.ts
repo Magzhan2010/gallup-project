@@ -3,7 +3,7 @@
 // Roles are never changed by the sync; new people are added as students.
 import type { APIRoute } from 'astro';
 import { normalizeMbti, DLS_INTELLIGENCE_KEYS } from '@/lib/assessments';
-import { emailOf, errorResponse, fetchDlsStudents, json, requireAdmin } from '@/lib/server/admin';
+import { dlsStats, emailOf, errorResponse, fetchDlsStudents, json, requireAdmin } from '@/lib/server/admin';
 
 export const prerender = false;
 
@@ -13,7 +13,10 @@ const httpUrl = (v: unknown): string | null =>
 export const POST: APIRoute = async ({ request }) => {
   try {
     const db = await requireAdmin(request);
-    const students = await fetchDlsStudents(['id', 'name', 'class', 'email', 'mentor', 'englishLevel', 'psychometry']);
+    const students = await fetchDlsStudents([
+      'id', 'name', 'class', 'email', 'mentor', 'englishLevel', 'psychometry',
+      'overallScore', 'overall', 'academic', 'reading', 'sport', 'leadership', 'careerDev', 'behaviorBreakdown',
+    ]);
     const now = new Date().toISOString();
 
     const members = students.map((s) => ({
@@ -23,6 +26,7 @@ export const POST: APIRoute = async ({ request }) => {
       dls_id: String(s.id),
       mentor: s.mentor?.trim() || null,
       english_level: s.englishLevel?.trim() || null,
+      dls_stats: dlsStats(s),
       synced_at: now,
     }));
     const m = await db.from('members').upsert(members, { onConflict: 'email' });

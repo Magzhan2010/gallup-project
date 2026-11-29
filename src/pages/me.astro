@@ -1,334 +1,114 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import Icon from '@/components/Icon.astro';
+import ProfileNav from '@/components/ProfileNav.astro';
 ---
 
-<BaseLayout title="Мой кабинет">
-  <div class="container py-10 sm:py-14" data-me>
-    <!-- skeleton while the session loads -->
+<BaseLayout title="Мой профиль">
+  <div class="container space-y-8 py-8 sm:py-10">
+    <ProfileNav />
+
     <div class="animate-pulse space-y-4" data-loading>
-      <div class="h-24 rounded-2xl bg-line/60"></div>
+      <div class="h-40 rounded-2xl bg-line/60"></div>
+      <div class="h-28 rounded-2xl bg-line/60"></div>
       <div class="h-48 rounded-2xl bg-line/60"></div>
     </div>
 
-    <div class="space-y-10" data-content hidden>
-      <!-- profile header -->
-      <section class="card flex flex-col gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
-        <span class="relative grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-2xl bg-ink font-display text-2xl font-bold text-white ring-4 ring-brand-50" data-initials></span>
-        <div class="min-w-0 flex-1">
-          <p class="eyebrow" data-role></p>
-          <h1 class="mt-1 truncate text-2xl font-bold sm:text-3xl" data-name></h1>
-          <p class="mt-1 text-muted" data-meta></p>
-        </div>
-        <a href="/strengths" class="btn btn-primary">
-          <Icon name="sparkles" size={18} /> <span data-cta>Пройти тест</span>
-        </a>
+    <div class="space-y-12" data-content hidden>
+      <div data-header></div>
+      <section data-badges></section>
+
+      <section class="space-y-5">
+        <div data-h-strengths></div>
+        <div data-strengths></div>
       </section>
 
-      <!-- latest result -->
-      <section>
-        <div class="flex items-end justify-between gap-4">
-          <h2 class="text-2xl font-semibold">Сильные стороны</h2>
-          <a href="#" class="text-sm font-semibold text-brand hover:underline" data-latest-link hidden>Полный результат →</a>
-        </div>
-        <div class="mt-5" data-latest></div>
+      <section class="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
+        <div class="space-y-5"><div data-h-mbti></div><div data-mbti></div></div>
+        <div class="space-y-5"><div data-h-gardner></div><div data-gardner></div></div>
       </section>
 
-      <!-- MBTI + Gardner -->
-      <section class="grid gap-5 lg:grid-cols-[1fr_1.4fr]">
-        <div>
-          <div class="flex items-end justify-between gap-4">
-            <h2 class="text-2xl font-semibold">MBTI</h2>
-            <a href="/tests/mbti" class="text-sm font-semibold text-brand hover:underline">О тесте →</a>
-          </div>
-          <div class="mt-5" data-mbti></div>
-        </div>
-        <div>
-          <div class="flex items-end justify-between gap-4">
-            <h2 class="text-2xl font-semibold">Gardner</h2>
-            <a href="/tests/gardner" class="text-sm font-semibold text-brand hover:underline">О тесте →</a>
-          </div>
-          <div class="mt-5" data-gardner></div>
-        </div>
+      <section class="space-y-5">
+        <div data-h-dls></div>
+        <div data-dls></div>
       </section>
 
-      <!-- Official Gallup -->
-      <section id="gallup" class="scroll-mt-24">
-        <div class="flex items-end justify-between gap-4">
-          <h2 class="text-2xl font-semibold">Официальный Gallup</h2>
-          <a href="/tests/gallup" class="text-sm font-semibold text-brand hover:underline">О тесте →</a>
-        </div>
-        <div class="card mt-5 grid gap-8 p-6 sm:p-8 lg:grid-cols-[1fr_1.1fr]">
-          <div>
-            <p class="text-muted">Если ты проходил официальный CliftonStrengths от Gallup, добавь свой топ-5 и отчёт. Его увидят учитель и career developer.</p>
-            <div class="mt-5 space-y-3" data-gallup-current></div>
-          </div>
-          <form class="space-y-4" data-gallup-form novalidate>
-            <label class="block">
-              <span class="text-sm font-semibold">Топ-5 из отчёта</span>
-              <input type="text" class="field mt-2" maxlength="300" placeholder="Strategic, Learner, Achiever, Focus, Input" data-g-top5 />
-              <span class="mt-1.5 block text-xs text-muted" data-g-top5-hint>Названия на английском, через запятую — как в отчёте.</span>
-            </label>
-            <label class="block">
-              <span class="text-sm font-semibold">PDF-отчёт или фото</span>
-              <input type="file" accept="application/pdf,image/jpeg,image/png" class="mt-2 block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-paper file:px-4 file:py-2 file:font-semibold file:text-ink hover:file:bg-line" data-g-file />
-              <span class="mt-1.5 block text-xs text-muted">До 10 МБ.</span>
-            </label>
-            <label class="block">
-              <span class="text-sm font-semibold">…или ссылка на отчёт</span>
-              <input type="url" class="field mt-2" placeholder="https://drive.google.com/…" data-g-url />
-            </label>
-            <button type="submit" class="btn btn-primary" data-g-submit>Сохранить</button>
-            <div data-g-status role="status"></div>
-          </form>
-        </div>
+      <section class="space-y-5">
+        <div data-h-career></div>
+        <div data-career></div>
       </section>
 
-      <!-- history -->
-      <section data-history-section hidden>
-        <h2 class="text-2xl font-semibold">История попыток</h2>
-        <ol class="card mt-5 divide-y divide-line" data-history></ol>
+      <section class="grid gap-6 lg:grid-cols-2">
+        <div class="space-y-5"><div data-h-goals></div><div data-goals></div></div>
+        <div class="space-y-5"><div data-h-apps></div><div data-apps></div></div>
       </section>
 
-      <style is:global>
-        .bar { width: 0; transition: width 1.1s cubic-bezier(.16,1,.3,1); transition-delay: calc(var(--i, 0) * 70ms + 200ms); }
-        .bars-in .bar { width: var(--w); }
-        @media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
-      </style>
+      <section class="space-y-5">
+        <div data-h-portfolio></div>
+        <div data-portfolio></div>
+      </section>
 
-      <!-- upcoming modules -->
-      <section>
-        <h2 class="text-2xl font-semibold">Скоро в кабинете</h2>
-        <div class="mt-5 grid gap-3 sm:grid-cols-3">
-          <div class="card p-5"><Icon name="folder" class="text-infl" /><p class="mt-3 font-semibold">Портфолио</p><p class="mt-1 text-sm text-muted">Достижения, проекты и сертификаты.</p></div>
-          <div class="card p-5"><Icon name="target" class="text-strat" /><p class="mt-3 font-semibold">Цели</p><p class="mt-1 text-sm text-muted">План развития вместе с учителем.</p></div>
-          <div class="card p-5"><Icon name="graduation" class="text-exec" /><p class="mt-3 font-semibold">Поступление</p><p class="mt-1 text-sm text-muted">Вузы, дедлайны и заявки.</p></div>
-        </div>
+      <section id="gallup" class="scroll-mt-32 space-y-5">
+        <div data-h-official></div>
+        <div data-official></div>
+      </section>
+
+      <section class="space-y-5">
+        <div data-h-notes></div>
+        <div data-notes></div>
       </section>
     </div>
   </div>
 </BaseLayout>
 
 <script>
-  import { formatDate, initials, requireProfile, ROLE_LABEL, supabase, type AttemptRow } from '@/lib/supabase';
-  import { getDomain, getTheme } from '@/lib/strengths/themes';
-  import { MBTI_AXES, mbtiGroup, rankGardner } from '@/lib/assessments';
-  import type { GallupReportRow, GardnerRow, MbtiRow, MemberRow } from '@/lib/supabase';
-  import { signedUrls } from '@/lib/supabase';
-  import { parseTop5 } from '@/lib/strengths/parse';
+  import { requireProfile, signedUrls } from '@/lib/supabase';
+  import { loadStudent } from '@/lib/student';
+  import {
+    animateIn, applicationsPreview, badgesHtml, careerHtml, dlsHtml, empty, gardnerHtml, goalsPreview, headerHtml,
+    mbtiHtml, notesHtml, portfolioCard, sectionHead, strengthsHtml,
+  } from '@/lib/views';
+  import { mountGallupForm } from '@/scripts/gallup-form';
 
-  function emptyCard(text: string, href: string, cta: string): string {
-    return `<div class="card flex h-full flex-col items-start gap-3 p-6"><p class="text-muted">${text}</p><a href="${href}" class="btn btn-ghost">${cta}</a></div>`;
-  }
-
-  function mbtiHtml(row: MbtiRow): string {
-    const type = row.type.slice(0, 4);
-    const g = mbtiGroup(type);
-    const letters = MBTI_AXES.map((ax, i) => {
-      const k = ax.letters[0] === type[i] ? 0 : 1;
-      return `<li class="flex gap-3"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg font-display font-bold text-white" style="background:${g.color}">${ax.letters[k]}</span>
-        <span><span class="block text-sm font-semibold">${ax.names[k]}</span><span class="block text-xs text-muted">${ax.explain[k]}</span></span></li>`;
-    }).join('');
-    return `<div class="card pop h-full p-6">
-      <p class="font-display text-5xl font-bold tracking-tight" style="color:${g.color}">${esc(row.type)}</p>
-      <p class="mt-1 text-sm font-semibold text-muted">${row.title ? `${esc(row.title)} · ` : ''}${g.name}</p>
-      <ul class="mt-5 space-y-3">${letters}</ul></div>`;
-  }
-
-  function gardnerHtml(row: GardnerRow): string {
-    const ranked = rankGardner(row.scores);
-    const max = Math.max(1, ...ranked.map(([, v]) => v));
-    const bars = ranked.map(([it, v], i) => `<li>
-      <div class="flex items-baseline justify-between gap-3 text-sm"><span class="font-semibold">${it.name}</span><span class="tabular-nums text-muted">${Math.round(v)}</span></div>
-      <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-paper"><div class="bar h-full rounded-full" style="--w:${(v / max) * 100}%;background:${it.color};--i:${i}"></div></div>
-    </li>`).join('');
-    const top = ranked.slice(0, 2).map(([it]) => `<b>${it.name}</b> — ${it.short.toLowerCase()}`).join(', ');
-    return `<div class="card h-full p-6"><p class="text-sm text-muted">Ведущие: ${top}.</p><ul class="mt-5 space-y-3.5">${bars}</ul></div>`;
-  }
-
-  const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
-  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-
-  function top5Html(ranking: string[]): string {
-    return `<ol class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">${ranking
-      .slice(0, 5)
-      .map((name, i) => {
-        const t = getTheme(name);
-        if (!t) return '';
-        return `<li class="card d-${t.domain} relative overflow-hidden p-5">
-          <span class="absolute inset-x-0 top-0 h-1" style="background:var(--dc)"></span>
-          <span class="font-display text-2xl font-bold" style="color:var(--dc)">${i + 1}</span>
-          <p class="mt-3 font-semibold [overflow-wrap:anywhere]">${esc(t.name)}</p>
-          <p class="mt-1 text-xs leading-relaxed text-muted">${esc(t.description)}</p>
-          <p class="mt-2 text-xs font-semibold" style="color:var(--dc)">${esc(getDomain(t.domain).name)}</p>
-        </li>`;
-      })
-      .join('')}</ol>`;
-  }
-
-  let gallupRow: GallupReportRow | null = null;
-
-  async function renderGallup(email: string, inRoster: boolean) {
-    const box = $('[data-gallup-current]');
-    const form = $<HTMLFormElement>('[data-gallup-form]');
-    if (!inRoster) {
-      box.innerHTML = '<p class="text-sm text-warn">Тебя пока нет в списке школы — обратись к администратору, чтобы добавить отчёт.</p>';
-      form.hidden = true;
-      return;
-    }
-    const { data } = await supabase().from('gallup_reports').select('email, top5, report_url, file_path, dls_url, updated_at').eq('email', email).maybeSingle();
-    gallupRow = (data as GallupReportRow | null) ?? null;
-    const parts: string[] = [];
-    if (gallupRow?.top5?.length) {
-      parts.push(`<div><p class="text-xs font-semibold uppercase tracking-wide text-muted">Твой топ-5</p><div class="mt-2 flex flex-wrap gap-1.5">${gallupRow.top5
-        .map((n, i) => {
-          const t = getTheme(n);
-          return `<span class="d-${t?.domain ?? 'strategic'} inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm font-semibold" style="background:var(--dc-soft);color:var(--dc)">${i + 1}. ${esc(n)}</span>`;
-        })
-        .join('')}</div></div>`);
-      ($('[data-g-top5]') as HTMLInputElement).value = gallupRow.top5.join(', ');
-    }
-    const links: string[] = [];
-    if (gallupRow?.file_path) {
-      const url = (await signedUrls('gallup-reports', [gallupRow.file_path])).get(gallupRow.file_path);
-      if (url) links.push(`<a class="btn btn-ghost px-4 py-2 text-sm" href="${url}" target="_blank" rel="noopener">Мой загруженный отчёт</a>`);
-    }
-    if (gallupRow?.report_url) links.push(`<a class="btn btn-ghost px-4 py-2 text-sm" href="${esc(gallupRow.report_url)}" target="_blank" rel="noopener noreferrer">Отчёт по ссылке</a>`);
-    if (gallupRow?.dls_url) links.push(`<a class="btn btn-ghost px-4 py-2 text-sm" href="${esc(gallupRow.dls_url)}" target="_blank" rel="noopener noreferrer">Отчёт из базы школы</a>`);
-    if (links.length) parts.push(`<div class="flex flex-wrap gap-2">${links.join('')}</div>`);
-    if (gallupRow?.report_url) ($('[data-g-url]') as HTMLInputElement).value = gallupRow.report_url;
-    box.innerHTML = parts.length
-      ? parts.join('')
-      : '<p class="rounded-xl bg-paper px-4 py-3 text-sm text-muted">Пока ничего не добавлено.</p>';
-  }
-
-  function gStatus(kind: 'ok' | 'bad' | 'info', text: string) {
-    const c = { ok: 'bg-strat-soft text-ok', bad: 'bg-infl-soft text-bad', info: 'bg-paper text-ink' }[kind];
-    $('[data-g-status]').innerHTML = `<p class="rounded-xl px-4 py-3 text-sm ${c}">${esc(text)}</p>`;
-  }
-
-  function wireGallupForm(email: string) {
-    const input = $<HTMLInputElement>('[data-g-top5]');
-    input.addEventListener('input', () => {
-      const { matched, unmatched } = parseTop5(input.value);
-      $('[data-g-top5-hint]').innerHTML = matched.length
-        ? `Распознано ${matched.length} из 5: <b class="text-ink">${matched.map(esc).join(', ')}</b>${unmatched.length ? ` · <span class="text-bad">не распознано: ${unmatched.map(esc).join(', ')}</span>` : ''}`
-        : 'Названия на английском, через запятую — как в отчёте.';
-    });
-
-    $<HTMLFormElement>('[data-gallup-form]').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = $<HTMLButtonElement>('[data-g-submit]');
-      const raw = input.value.trim();
-      const { matched } = parseTop5(raw);
-      if (raw && matched.length !== 5) return gStatus('bad', 'Нужно ровно 5 тем из отчёта — или оставь поле пустым.');
-      const url = $<HTMLInputElement>('[data-g-url]').value.trim();
-      if (url && !/^https?:\/\/\S+$/.test(url)) return gStatus('bad', 'Ссылка должна начинаться с https://');
-      const file = $<HTMLInputElement>('[data-g-file]').files?.[0];
-      if (file && file.size > 10 * 1024 * 1024) return gStatus('bad', 'Файл больше 10 МБ.');
-      if (!raw && !url && !file && !gallupRow) return gStatus('bad', 'Добавь топ-5, файл или ссылку.');
-
-      btn.disabled = true;
-      gStatus('info', 'Сохраняем…');
-      let filePath = gallupRow?.file_path ?? null;
-      if (file) {
-        const ext = file.type === 'application/pdf' ? 'pdf' : file.type === 'image/png' ? 'png' : 'jpg';
-        filePath = `${email}/gallup-report.${ext}`;
-        const up = await supabase().storage.from('gallup-reports').upload(filePath, file, { upsert: true, contentType: file.type });
-        if (up.error) {
-          btn.disabled = false;
-          return gStatus('bad', `Не удалось загрузить файл: ${up.error.message}`);
-        }
-      }
-      const { error } = await supabase().from('gallup_reports').upsert(
-        { email, top5: matched.length === 5 ? matched : null, report_url: url || null, file_path: filePath },
-        { onConflict: 'email' },
-      );
-      btn.disabled = false;
-      if (error) return gStatus('bad', `Не удалось сохранить: ${error.message}`);
-      gStatus('ok', 'Сохранено. Спасибо!');
-      $<HTMLInputElement>('[data-g-file]').value = '';
-      await renderGallup(email, true);
-    });
-  }
+  const set = (sel: string, html: string) => (document.querySelector(sel)!.innerHTML = html);
 
   async function init() {
     const profile = await requireProfile();
-    if (!profile) return;
+    if (!profile?.email) return;
+    const d = await loadStudent(profile.email);
 
-    const name = profile.full_name || 'Без имени';
-    $('[data-initials]').textContent = initials(name);
-    $('[data-name]').textContent = name;
-    $('[data-role]').textContent = ROLE_LABEL[profile.role];
-    $('[data-meta]').textContent = profile.grade ? `Класс ${profile.grade}` : 'Divergents Leadership School';
-
-    const { data, error } = await supabase()
-      .from('strengths_attempts')
-      .select('id, created_at, answered_count, ranking')
-      .eq('user_id', profile.id)
-      .order('created_at', { ascending: false })
-      .limit(20);
-
-    const attempts = (data ?? []) as Pick<AttemptRow, 'id' | 'created_at' | 'answered_count' | 'ranking'>[];
-    const latest = attempts[0];
-
-    if (error) {
-      $('[data-latest]').innerHTML = `<div class="card p-6 text-bad">Не удалось загрузить результаты. Обнови страницу.</div>`;
-    } else if (!latest) {
-      $('[data-latest]').innerHTML = `<div class="card flex flex-col items-start gap-4 p-8">
-        <p class="text-lg font-semibold">Ты ещё не проходил тест</p>
-        <p class="max-w-lg text-muted">200 пар утверждений, около 30–40 минут. Результат сохранится здесь, и его увидит твой учитель.</p>
-        <a href="/strengths" class="btn btn-primary">Пройти тест</a></div>`;
+    set('[data-header]', headerHtml(d, { own: true }));
+    set('[data-badges]', badgesHtml(d));
+    set('[data-h-strengths]', sectionHead('Сильные стороны', { href: '/strengths', label: d.attempts.length ? 'Пройти заново' : 'Пройти тест' }));
+    set('[data-strengths]', strengthsHtml(d, { linkBase: '' }));
+    set('[data-h-mbti]', sectionHead('MBTI', { href: '/tests/mbti', label: 'О тесте' }));
+    set('[data-mbti]', mbtiHtml(d));
+    set('[data-h-gardner]', sectionHead('Gardner', { href: '/tests/gardner', label: 'О тесте' }));
+    set('[data-gardner]', gardnerHtml(d));
+    set('[data-h-dls]', sectionHead('Показатели DLS'));
+    set('[data-dls]', dlsHtml(d));
+    set('[data-h-career]', sectionHead('Карьерная карта', { href: '/me/career', label: 'Все направления' }));
+    set('[data-career]', careerHtml(d, 3));
+    set('[data-h-goals]', sectionHead('Цели', { href: '/me/goals', label: 'Все цели' }));
+    set('[data-goals]', goalsPreview(d.goals));
+    set('[data-h-apps]', sectionHead('Поступление', { href: '/me/admissions', label: 'Все вузы' }));
+    set('[data-apps]', applicationsPreview(d.applications));
+    set('[data-h-portfolio]', sectionHead('Портфолио', { href: '/me/portfolio', label: 'Всё портфолио' }));
+    if (d.portfolio.length) {
+      const files = await signedUrls('portfolio', d.portfolio.map((i) => i.file_path ?? '').filter(Boolean));
+      set('[data-portfolio]', `<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">${d.portfolio.slice(0, 3).map((i) => portfolioCard(i, files.get(i.file_path ?? ''))).join('')}</div>`);
     } else {
-      $('[data-cta]').textContent = 'Пройти заново';
-      $('[data-latest]').innerHTML = top5Html(latest.ranking) +
-        `<p class="mt-3 text-sm text-muted">Последняя попытка — ${formatDate(latest.created_at)}, отвечено ${latest.answered_count} из 200.</p>`;
-      const link = $<HTMLAnchorElement>('[data-latest-link]');
-      link.href = `/strengths?attempt=${latest.id}`;
-      link.hidden = false;
+      set('[data-portfolio]', empty('Портфолио пока пустое. Добавь олимпиады, проекты, сертификаты и волонтёрство.', '/me/portfolio', 'Добавить достижение'));
     }
+    set('[data-h-official]', sectionHead('Официальный Gallup', { href: '/tests/gallup', label: 'О тесте' }));
+    if (d.member) await mountGallupForm(document.querySelector<HTMLElement>('[data-official]')!, d.email);
+    else set('[data-official]', empty('Тебя пока нет в списке школы — обратись к администратору.'));
+    set('[data-h-notes]', sectionHead('Заметки ментора'));
+    set('[data-notes]', notesHtml(d.notes));
 
-    if (attempts.length > 1) {
-      $('[data-history-section]').hidden = false;
-      $('[data-history]').innerHTML = attempts
-        .map(
-          (a) => `<li><a href="/strengths?attempt=${a.id}" class="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-4 transition hover:bg-paper">
-            <span class="font-semibold">${formatDate(a.created_at)}</span>
-            <span class="text-sm text-muted">${a.ranking.slice(0, 5).map(esc).join(', ')}</span>
-            <span class="ml-auto text-sm font-semibold text-brand">Открыть →</span></a></li>`,
-        )
-        .join('');
-    }
-
-    const email = profile.email ?? '';
-    const [member, mbti, gardner] = await Promise.all([
-      supabase().from('members').select('email, full_name, grade, role, mentor, english_level, photo_path').eq('email', email).maybeSingle(),
-      supabase().from('mbti_results').select('email, type, scores, taken_on').eq('email', email).maybeSingle(),
-      supabase().from('gardner_results').select('email, scores, taken_on').eq('email', email).maybeSingle(),
-    ]);
-    const m = member.data as MemberRow | null;
-    if (m) {
-      const meta = [profile.grade ? `Класс ${profile.grade}` : '', m.mentor ? `Ментор: ${m.mentor}` : '', m.english_level ? `English: ${m.english_level}` : ''].filter(Boolean);
-      if (meta.length) $('[data-meta]').textContent = meta.join(' · ');
-      if (m.photo_path) {
-        const urls = await signedUrls('photos', [m.photo_path]);
-        const src = urls.get(m.photo_path);
-        if (src) $('[data-initials]').innerHTML = `<img src="${src}" alt="" class="h-full w-full object-cover" />`;
-      }
-    }
-    await renderGallup(email, Boolean(m));
-    wireGallupForm(email);
-
-    $('[data-mbti]').innerHTML = mbti.data
-      ? mbtiHtml(mbti.data as MbtiRow)
-      : emptyCard('Результат MBTI пока не внесён. Пройди тест и передай свой тип школе.', '/tests/mbti', 'Как пройти');
-    $('[data-gardner]').innerHTML = gardner.data
-      ? gardnerHtml(gardner.data as GardnerRow)
-      : emptyCard('Результат теста Гарднера пока не внесён.', '/tests/gardner', 'Как пройти');
-
-    $('[data-loading]').hidden = true;
-    $('[data-content]').hidden = false;
-    requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('bars-in')));
+    document.querySelector<HTMLElement>('[data-loading]')!.hidden = true;
+    document.querySelector<HTMLElement>('[data-content]')!.hidden = false;
+    animateIn();
+    if (location.hash === '#gallup') document.getElementById('gallup')?.scrollIntoView();
   }
 
   void init();

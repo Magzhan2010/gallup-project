@@ -1,0 +1,177 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ProfileNav from '@/components/ProfileNav.astro';
+import Icon from '@/components/Icon.astro';
+
+const kinds = [
+  ['olympiad', '🏆 Олимпиада'], ['project', '🛠️ Проект'], ['certificate', '📜 Сертификат'], ['volunteering', '🤝 Волонтёрство'],
+  ['award', '🥇 Награда'], ['internship', '💼 Стажировка'], ['sport', '🏅 Спорт'], ['other', '⭐ Другое'],
+];
+---
+
+<BaseLayout title="Портфолио">
+  <div class="container space-y-8 py-8 sm:py-10">
+    <ProfileNav />
+
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="eyebrow">Портфолио</p>
+        <h1 class="mt-2 text-3xl font-bold sm:text-4xl">Мои достижения</h1>
+        <p class="mt-2 max-w-2xl text-muted">Олимпиады, проекты, сертификаты, волонтёрство. Учитель может подтвердить запись — подтверждённые достижения весят больше для вузов.</p>
+      </div>
+      <button type="button" class="btn btn-primary btn-shine" data-new><Icon name="sparkles" size={18} /> Добавить достижение</button>
+    </div>
+
+    <div class="flex flex-wrap gap-2" data-filters>
+      <button type="button" class="chip" aria-pressed="true" data-filter="">Все <span data-count=""></span></button>
+      {kinds.map(([k, l]) => <button type="button" class="chip" aria-pressed="false" data-filter={k}>{l}</button>)}
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-list>
+      <div class="h-44 animate-pulse rounded-2xl bg-line/60"></div>
+      <div class="h-44 animate-pulse rounded-2xl bg-line/60"></div>
+      <div class="h-44 animate-pulse rounded-2xl bg-line/60"></div>
+    </div>
+  </div>
+
+  <dialog class="w-[min(560px,calc(100vw-2rem))] rounded-3xl p-0 shadow-lift backdrop:bg-ink/40 backdrop:backdrop-blur-sm" data-dialog>
+    <form method="dialog" class="space-y-4 p-6 sm:p-7" data-form novalidate>
+      <div class="flex items-center justify-between">
+        <h2 class="text-xl font-bold" data-form-title>Новое достижение</h2>
+        <button type="button" class="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-paper" data-close aria-label="Закрыть">✕</button>
+      </div>
+      <label class="block"><span class="text-sm font-semibold">Тип</span>
+        <select name="kind" class="field mt-2">{kinds.map(([k, l]) => <option value={k}>{l}</option>)}</select></label>
+      <label class="block"><span class="text-sm font-semibold">Название *</span>
+        <input name="title" required maxlength="160" class="field mt-2" placeholder="Например, Республиканская олимпиада по информатике — 2 место" /></label>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label class="block"><span class="text-sm font-semibold">Организатор</span><input name="org" maxlength="160" class="field mt-2" /></label>
+        <label class="block"><span class="text-sm font-semibold">Дата</span><input name="happened_on" type="date" class="field mt-2" /></label>
+      </div>
+      <label class="block"><span class="text-sm font-semibold">Описание</span>
+        <textarea name="description" rows="3" maxlength="2000" class="field mt-2" placeholder="Что ты сделал, чему научился, какой результат"></textarea></label>
+      <label class="block"><span class="text-sm font-semibold">Ссылка</span><input name="url" type="url" class="field mt-2" placeholder="https://…" /></label>
+      <label class="block"><span class="text-sm font-semibold">Файл (сертификат, диплом) — PDF или фото до 10 МБ</span>
+        <input name="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" class="mt-2 block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-paper file:px-4 file:py-2 file:font-semibold file:text-ink hover:file:bg-line" /></label>
+      <p class="rounded-xl bg-infl-soft px-4 py-3 text-sm text-bad" data-error hidden></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" class="btn btn-ghost" data-close>Отмена</button>
+        <button type="submit" class="btn btn-primary" data-save>Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+</BaseLayout>
+
+<script>
+  import { requireProfile, signedUrls, supabase, type PortfolioItem } from '@/lib/supabase';
+  import { empty, esc, portfolioCard } from '@/lib/views';
+
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const dialog = $<HTMLDialogElement>('[data-dialog]');
+  const form = $<HTMLFormElement>('[data-form]');
+  let email = '';
+  let items: PortfolioItem[] = [];
+  let editing: PortfolioItem | null = null;
+  let filter = '';
+
+  async function load() {
+    const { data } = await supabase().from('portfolio_items').select('*').eq('email', email).order('happened_on', { ascending: false, nullsFirst: false });
+    items = (data as PortfolioItem[] | null) ?? [];
+    await render();
+  }
+
+  async function render() {
+    const list = items.filter((i) => !filter || i.kind === filter);
+    $('[data-count=""]').textContent = String(items.length);
+    if (!list.length) {
+      $('[data-list]').innerHTML = `<div class="sm:col-span-2 lg:col-span-3">${empty(items.length ? 'В этой категории пока ничего нет.' : 'Портфолио пустое. Начни с самого важного достижения этого года.')}</div>`;
+      return;
+    }
+    const files = await signedUrls('portfolio', list.map((i) => i.file_path ?? '').filter(Boolean));
+    $('[data-list]').innerHTML = list
+      .map((i, n) => `<div class="pop-in" style="--i:${n}">${portfolioCard(i, files.get(i.file_path ?? ''),
+        `<button type="button" class="text-sm font-semibold text-muted hover:text-ink" data-edit="${esc(i.id)}">Изменить</button>
+         <button type="button" class="text-sm font-semibold text-bad hover:underline" data-del="${esc(i.id)}">Удалить</button>`)}</div>`)
+      .join('');
+  }
+
+  function open(item: PortfolioItem | null) {
+    editing = item;
+    form.reset();
+    $('[data-error]').hidden = true;
+    $('[data-form-title]').textContent = item ? 'Изменить достижение' : 'Новое достижение';
+    if (item) {
+      (form.elements.namedItem('kind') as HTMLSelectElement).value = item.kind;
+      for (const k of ['title', 'org', 'happened_on', 'description', 'url'] as const) {
+        (form.elements.namedItem(k) as HTMLInputElement).value = (item[k] as string | null) ?? '';
+      }
+    }
+    dialog.showModal();
+  }
+
+  async function save() {
+    const v = (n: string) => ((form.elements.namedItem(n) as HTMLInputElement).value ?? '').trim();
+    const err = (m: string) => { $('[data-error]').textContent = m; $('[data-error]').hidden = false; };
+    if (!v('title')) return err('Укажи название.');
+    const url = v('url');
+    if (url && !/^https?:\/\/\S+$/.test(url)) return err('Ссылка должна начинаться с https://');
+    const file = (form.elements.namedItem('file') as HTMLInputElement).files?.[0];
+    if (file && file.size > 10 * 1024 * 1024) return err('Файл больше 10 МБ.');
+
+    const btn = $<HTMLButtonElement>('[data-save]');
+    btn.disabled = true;
+    let file_path = editing?.file_path ?? null;
+    if (file) {
+      const ext = (file.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '');
+      file_path = `${email}/${crypto.randomUUID()}.${ext}`;
+      const up = await supabase().storage.from('portfolio').upload(file_path, file, { contentType: file.type });
+      if (up.error) { btn.disabled = false; return err(`Файл не загрузился: ${up.error.message}`); }
+    }
+    const row = {
+      email, kind: v('kind'), title: v('title'), org: v('org') || null, happened_on: v('happened_on') || null,
+      description: v('description') || null, url: url || null, file_path,
+    };
+    const res = editing
+      ? await supabase().from('portfolio_items').update(row).eq('id', editing.id)
+      : await supabase().from('portfolio_items').insert(row);
+    btn.disabled = false;
+    if (res.error) return err(`Не удалось сохранить: ${res.error.message}`);
+    dialog.close();
+    await load();
+  }
+
+  async function init() {
+    const p = await requireProfile();
+    if (!p?.email) return;
+    email = p.email;
+    await load();
+
+    $('[data-new]').addEventListener('click', () => open(null));
+    form.addEventListener('submit', (e) => { e.preventDefault(); void save(); });
+    document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dialog.close()));
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+
+    $('[data-filters]').addEventListener('click', (e) => {
+      const b = (e.target as Element).closest<HTMLButtonElement>('[data-filter]');
+      if (!b) return;
+      filter = b.dataset['filter'] ?? '';
+      document.querySelectorAll('[data-filter]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      void render();
+    });
+
+    $('[data-list]').addEventListener('click', async (e) => {
+      const t = e.target as Element;
+      const edit = t.closest<HTMLElement>('[data-edit]');
+      if (edit) return open(items.find((i) => i.id === edit.dataset['edit']) ?? null);
+      const del = t.closest<HTMLElement>('[data-del]');
+      if (del && confirm('Удалить это достижение?')) {
+        const item = items.find((i) => i.id === del.dataset['del']);
+        await supabase().from('portfolio_items').delete().eq('id', del.dataset['del']!);
+        if (item?.file_path) await supabase().storage.from('portfolio').remove([item.file_path]);
+        await load();
+      }
+    });
+  }
+
+  void init();
+</script>

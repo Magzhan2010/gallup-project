@@ -1,0 +1,107 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ProfileNav from '@/components/ProfileNav.astro';
+import Icon from '@/components/Icon.astro';
+import { SITE } from '@/config/site';
+---
+
+<BaseLayout title="Отчёт о развитии">
+  <div class="container space-y-6 py-8 print:max-w-none print:p-0">
+    <div class="print:hidden" data-nav><ProfileNav /></div>
+
+    <div class="flex flex-wrap items-center justify-between gap-3 print:hidden">
+      <div>
+        <h1 class="text-2xl font-bold">Отчёт о развитии</h1>
+        <p class="text-sm text-muted">Одна страница для родителей и куратора. Нажмите «Печать» и выберите «Сохранить как PDF».</p>
+      </div>
+      <button type="button" class="btn btn-primary" onclick="window.print()"><Icon name="download" size={18} /> Печать / PDF</button>
+    </div>
+
+    <article class="report mx-auto max-w-[900px] rounded-3xl bg-white p-8 shadow-card print:rounded-none print:p-0 print:shadow-none" data-report>
+      <div class="h-[600px] animate-pulse rounded-2xl bg-line/60"></div>
+    </article>
+    <p class="text-center text-xs text-muted print:hidden">{SITE.name} · {SITE.school}</p>
+  </div>
+</BaseLayout>
+
+<style is:global>
+  @media print {
+    @page { size: A4; margin: 14mm; }
+    header[data-header], footer, [data-nav] { display: none !important; }
+    body { background: #fff !important; }
+    .report { font-size: 12px; }
+    .report .card { box-shadow: none; break-inside: avoid; }
+    .bar { width: var(--w) !important; transition: none !important; }
+    .ring-fill { stroke-dashoffset: var(--off) !important; }
+  }
+</style>
+
+<script>
+  import { formatDate, getProfile, requireProfile, roleLabel } from '@/lib/supabase';
+  import { loadStudent } from '@/lib/student';
+  import { GOAL_AREA, goalProgress, KIND_LABEL, APP_STATUS, esc, animateIn } from '@/lib/views';
+  import { getTheme, getDomain } from '@/lib/strengths/themes';
+  import { mbtiGroup, rankGardner } from '@/lib/assessments';
+  import { SITE } from '@/config/site';
+
+  async function init() {
+    const me = await requireProfile();
+    if (!me?.email) return;
+    const asked = new URLSearchParams(location.search).get('email');
+    const viewer = await getProfile();
+    const email = asked && viewer && viewer.role !== 'student' ? asked.toLowerCase() : me.email;
+    if (email !== me.email) document.querySelector<HTMLElement>('[data-nav]')!.hidden = true;
+    const d = await loadStudent(email);
+    const m = d.member;
+    const stats = m?.dls_stats;
+
+    const top5 = d.ranking.slice(0, 5).map((n, i) => {
+      const t = getTheme(n);
+      return t ? `<li class="d-${t.domain} flex items-start gap-2"><b class="font-display" style="color:var(--dc)">${i + 1}</b><span><b>${esc(t.name)}</b> <span class="text-muted">· ${esc(getDomain(t.domain).name)}</span><br><span class="text-xs text-muted">${esc(t.description)}</span></span></li>` : '';
+    }).join('');
+    const gard = d.gardner ? rankGardner(d.gardner.scores) : [];
+    const gMax = Math.max(1, ...gard.map(([, v]) => v));
+
+    document.querySelector('[data-report]')!.innerHTML = `
+      <header class="flex items-start gap-5 border-b border-line pb-6">
+        <div class="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-2xl bg-ink">${d.photoUrl ? `<img src="${esc(d.photoUrl)}" alt="" class="h-full w-full object-cover"/>` : ''}</div>
+        <div class="flex-1">
+          <p class="text-xs font-semibold uppercase tracking-[0.14em] text-brand">Отчёт о развитии · ${formatDate(new Date().toISOString())}</p>
+          <h2 class="mt-1 text-2xl font-bold">${esc(m?.full_name || d.profile?.full_name || '')}</h2>
+          <p class="text-sm text-muted">${esc(roleLabel(m?.role ?? 'student', m?.position, m?.grade))}${m?.grade ? ` · ${esc(m.grade)} класс` : ''}${m?.mentor ? ` · Ментор: ${esc(m.mentor)}` : ''}</p>
+        </div>
+        <div class="text-right"><img src="/logo-mark.png" alt="" class="ml-auto h-10 w-10"/><p class="mt-1 text-[10px] text-muted">${esc(SITE.school)}</p></div>
+      </header>
+
+      ${stats?.overall ? `<section class="mt-6"><h3 class="font-semibold">Показатели DLS · общий балл ${Math.round(stats.overallScore ?? 0)}</h3>
+        <div class="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-6">${[['academ','Академия'],['reading','Чтение'],['leadership','Лидерство'],['careerDev','Карьера'],['sport','Спорт'],['behavior','Поведение']].map(([k, l]) =>
+          `<div class="rounded-xl bg-paper p-3 text-center"><p class="text-[11px] text-muted">${l}</p><p class="font-display text-xl font-bold">${Math.round(Number((stats.overall as Record<string, number>)[k!] ?? 0))}</p></div>`).join('')}</div></section>` : ''}
+
+      <section class="mt-6 grid gap-6 sm:grid-cols-2">
+        <div><h3 class="font-semibold">Сильные стороны (Gallup)</h3>${top5 ? `<ol class="mt-3 space-y-2 text-sm">${top5}</ol>` : '<p class="mt-2 text-sm text-muted">Тест не пройден.</p>'}</div>
+        <div class="space-y-5">
+          <div><h3 class="font-semibold">MBTI</h3>${d.mbti ? `<p class="mt-2"><span class="font-display text-2xl font-bold" style="color:${mbtiGroup(d.mbti.type).color}">${esc(d.mbti.type)}</span> <span class="text-sm text-muted">${esc(d.mbti.title ?? '')} · ${mbtiGroup(d.mbti.type).name}</span></p>` : '<p class="mt-2 text-sm text-muted">Нет данных.</p>'}</div>
+          <div><h3 class="font-semibold">Интеллекты Гарднера</h3>${gard.length ? `<ul class="mt-2 space-y-1.5 text-xs">${gard.slice(0, 5).map(([it, v], i) => `<li><div class="flex justify-between"><span>${it.name}</span><span>${Math.round(v)}</span></div><div class="mt-0.5 h-1.5 rounded-full bg-paper"><div class="bar h-full rounded-full" style="--w:${(v / gMax) * 100}%;background:${it.color};--i:${i}"></div></div></li>`).join('')}</ul>` : '<p class="mt-2 text-sm text-muted">Нет данных.</p>'}</div>
+        </div>
+      </section>
+
+      <section class="mt-6"><h3 class="font-semibold">Подходящие направления</h3>
+        <div class="mt-3 grid gap-3 sm:grid-cols-3">${d.career.slice(0, 3).map((c) => `<div class="rounded-xl border border-line p-3"><p class="font-semibold">${c.field.emoji} ${esc(c.field.name)}</p><p class="mt-1 text-xs text-muted">${c.field.majors.slice(0, 3).map(esc).join(', ')}</p></div>`).join('')}</div></section>
+
+      <section class="mt-6 grid gap-6 sm:grid-cols-2">
+        <div><h3 class="font-semibold">Цели</h3>${d.goals.length ? `<ul class="mt-2 space-y-2 text-sm">${d.goals.slice(0, 5).map((g) => `<li class="flex justify-between gap-3"><span>${GOAL_AREA[g.area].split(' ')[0]} ${esc(g.title)}</span><b>${goalProgress(g)}%</b></li>`).join('')}</ul>` : '<p class="mt-2 text-sm text-muted">Пока нет.</p>'}</div>
+        <div><h3 class="font-semibold">Поступление</h3>${d.applications.length ? `<ul class="mt-2 space-y-2 text-sm">${d.applications.slice(0, 5).map((a) => `<li class="flex justify-between gap-3"><span>${esc(a.university)}${a.deadline ? ` <span class="text-muted">· ${formatDate(a.deadline)}</span>` : ''}</span><b>${APP_STATUS[a.status][0]}</b></li>`).join('')}</ul>` : '<p class="mt-2 text-sm text-muted">Пока нет.</p>'}</div>
+      </section>
+
+      <section class="mt-6"><h3 class="font-semibold">Портфолио · ${d.portfolio.length}</h3>${d.portfolio.length ? `<ul class="mt-2 grid gap-1.5 text-sm sm:grid-cols-2">${d.portfolio.slice(0, 8).map((i) => `<li>${KIND_LABEL[i.kind][0]} ${esc(i.title)}${i.verified ? ' <span class="text-ok">✓</span>' : ''}</li>`).join('')}</ul>` : '<p class="mt-2 text-sm text-muted">Пока нет записей.</p>'}</section>
+
+      <section class="mt-6"><h3 class="font-semibold">Значки · ${d.badges.filter((b) => b.earned).length} из ${d.badges.length}</h3>
+        <p class="mt-2 text-lg">${d.badges.filter((b) => b.earned).map((b) => `<span title="${esc(b.name)}">${b.emoji}</span>`).join(' ') || '—'}</p></section>
+
+      ${d.notes.length ? `<section class="mt-6"><h3 class="font-semibold">Последняя заметка ментора</h3><p class="mt-2 whitespace-pre-line text-sm">${esc(d.notes[0]!.body)}</p><p class="mt-1 text-xs text-muted">${esc(d.notes[0]!.author_name)} · ${formatDate(d.notes[0]!.created_at)}</p></section>` : ''}
+    `;
+    animateIn();
+  }
+
+  void init();
+</script>

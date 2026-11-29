@@ -1,0 +1,101 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Icon from '@/components/Icon.astro';
+---
+
+<BaseLayout title="Аналитика школы">
+  <div class="container space-y-8 py-8 sm:py-10">
+    <a href="/admin" class="inline-flex items-center gap-1.5 text-sm font-semibold text-muted transition hover:text-ink"><Icon name="arrowLeft" size={16} /> К списку учеников</a>
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p class="eyebrow">Кабинет учителя</p>
+        <h1 class="mt-2 text-3xl font-bold sm:text-4xl">Аналитика школы</h1>
+        <p class="mt-2 text-muted">Как распределены таланты, типы и интеллекты — по всей школе или по классу.</p>
+      </div>
+      <label class="block w-44"><span class="text-sm font-semibold">Класс</span><select class="field mt-2" data-grade><option value="">Вся школа</option></select></label>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-5" data-kpis></div>
+
+    <div class="grid gap-5 lg:grid-cols-2">
+      <section class="card p-6"><h2 class="text-lg font-semibold">Ведущий домен Gallup</h2><div class="mt-5 space-y-3" data-domains></div></section>
+      <section class="card p-6"><h2 class="text-lg font-semibold">Средние интеллекты Гарднера</h2><div class="mt-5 space-y-3" data-gardner></div></section>
+      <section class="card p-6"><h2 class="text-lg font-semibold">Типы MBTI</h2><div class="mt-5 grid grid-cols-4 gap-2" data-mbti></div><div class="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" data-mbti-legend></div></section>
+      <section class="card p-6"><h2 class="text-lg font-semibold">Частые таланты в топ-5</h2><div class="mt-5 space-y-3" data-themes></div></section>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { requireProfile } from '@/lib/supabase';
+  import { loadRoster, type RosterStudent } from '@/lib/roster';
+  import { DOMAINS, getTheme } from '@/lib/strengths/themes';
+  import { INTELLIGENCES, MBTI_TYPES, mbtiGroup } from '@/lib/assessments';
+  import { esc, animateIn } from '@/lib/views';
+
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  let roster: RosterStudent[] = [];
+
+  const bar = (label: string, value: number, max: number, color: string, suffix = '', i = 0) =>
+    `<div><div class="flex justify-between text-sm"><span class="font-medium">${label}</span><span class="tabular-nums text-muted">${Math.round(value)}${suffix}</span></div>
+     <div class="mt-1 h-2 overflow-hidden rounded-full bg-paper"><div class="bar h-full rounded-full" style="--w:${max ? (value / max) * 100 : 0}%;background:${color};--i:${i}"></div></div></div>`;
+
+  function render() {
+    document.body.classList.remove('bars-in');
+    const grade = $<HTMLSelectElement>('[data-grade]').value;
+    const s = roster.filter((r) => !grade || r.grade === grade);
+    const n = s.length || 1;
+    const pct = (k: number) => `${Math.round((k / n) * 100)}%`;
+    const overall = s.filter((r) => r.overall !== null);
+    const kpis = [
+      ['Учеников', String(s.length)],
+      ['С аккаунтом', pct(s.filter((r) => r.hasAccount).length)],
+      ['Gallup', pct(s.filter((r) => r.ranking.length).length)],
+      ['MBTI / Gardner', `${pct(s.filter((r) => r.mbti).length)} / ${pct(s.filter((r) => r.gardner).length)}`],
+      ['Средний балл DLS', overall.length ? String(Math.round(overall.reduce((a, r) => a + (r.overall ?? 0), 0) / overall.length)) : '—'],
+    ];
+    $('[data-kpis]').innerHTML = kpis.map(([l, v], i) => `<div class="card pop-in p-5" style="--i:${i}"><p class="text-xs font-medium uppercase tracking-wide text-muted">${l}</p><p class="mt-1 font-display text-3xl font-bold">${v}</p></div>`).join('');
+
+    const dCounts = DOMAINS.map((d) => [d, s.filter((r) => r.leading === d.id).length] as const);
+    const dMax = Math.max(1, ...dCounts.map(([, c]) => c));
+    $('[data-domains]').innerHTML = dCounts.map(([d, c], i) => `<div class="d-${d.id}">${bar(d.name, c, dMax, 'var(--dc)', ' уч.', i)}</div>`).join('')
+      + (s.some((r) => r.leading) ? '' : '<p class="text-sm text-muted">Пока никто не прошёл тест на сайте и нет официального топ-5.</p>');
+
+    const withG = s.filter((r) => r.gardner);
+    const avg = INTELLIGENCES.map((it) => [it, withG.length ? withG.reduce((a, r) => a + Number(r.gardner!.scores[it.id] ?? 0), 0) / withG.length : 0] as const).sort((a, b) => b[1] - a[1]);
+    const gMax = Math.max(1, ...avg.map(([, v]) => v));
+    $('[data-gardner]').innerHTML = withG.length ? avg.map(([it, v], i) => bar(it.name, v, gMax, it.color, '', i)).join('') : '<p class="text-sm text-muted">Нет данных.</p>';
+
+    const mCount = new Map<string, number>();
+    for (const r of s) if (r.mbti) mCount.set(r.mbti.type.slice(0, 4), (mCount.get(r.mbti.type.slice(0, 4)) ?? 0) + 1);
+    const mMax = Math.max(1, ...mCount.values());
+    $('[data-mbti]').innerHTML = MBTI_TYPES.map((t, i) => {
+      const c = mCount.get(t) ?? 0;
+      const g = mbtiGroup(t);
+      return `<div class="pop-in rounded-xl border border-line p-2 text-center" style="--i:${i};background:${c ? g.color : 'transparent'};opacity:${c ? 0.25 + 0.75 * (c / mMax) : 1}">
+        <p class="font-display text-sm font-bold ${c ? 'text-white' : 'text-muted'}">${t}</p><p class="text-xs ${c ? 'text-white' : 'text-muted'}">${c}</p></div>`;
+    }).join('');
+    $('[data-mbti-legend]').innerHTML = ['INTJ', 'INFJ', 'ISTJ', 'ISTP'].map((t) => { const g = mbtiGroup(t); return `<span class="inline-flex items-center gap-1.5"><i class="h-2.5 w-2.5 rounded-full" style="background:${g.color}"></i>${g.name}</span>`; }).join('');
+
+    const tCount = new Map<string, number>();
+    for (const r of s) for (const t of r.ranking.slice(0, 5)) tCount.set(t, (tCount.get(t) ?? 0) + 1);
+    const tTop = [...tCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+    const tMax = Math.max(1, ...tTop.map(([, c]) => c));
+    $('[data-themes]').innerHTML = tTop.length
+      ? tTop.map(([t, c], i) => { const th = getTheme(t); return `<div class="d-${th?.domain ?? 'strategic'}">${bar(esc(t), c, tMax, 'var(--dc)', ' уч.', i)}</div>`; }).join('')
+      : '<p class="text-sm text-muted">Нет данных.</p>';
+    animateIn();
+  }
+
+  async function init() {
+    const me = await requireProfile(['teacher', 'admin']);
+    if (!me) return;
+    roster = await loadRoster();
+    const grades = [...new Set(roster.map((r) => r.grade).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru', { numeric: true }));
+    $('[data-grade]').insertAdjacentHTML('beforeend', grades.map((g) => `<option value="${esc(g)}">${esc(g)} класс</option>`).join(''));
+    render();
+    $('[data-grade]').addEventListener('change', render);
+  }
+
+  void init();
+</script>

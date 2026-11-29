@@ -46,6 +46,14 @@ export interface DlsStudent {
   mentor?: string;
   englishLevel?: string;
   photoUrl?: string | null;
+  overallScore?: number;
+  overall?: Record<string, number>;
+  academic?: { average?: number; participation?: number };
+  reading?: { score?: number; league?: string; level?: string; pagesPerWeek?: number; genres?: string };
+  leadership?: { score?: number; league?: string; service?: number; tutoring?: number; initiatives?: number };
+  careerDev?: { score?: number; essay?: number; internships?: number; skills?: number; selfAwareness?: number };
+  sport?: { overall?: number; achievements?: string };
+  behaviorBreakdown?: { score?: number; violations?: number };
   psychometry?: {
     mbti?: string;
     mbtiTitle?: string;
@@ -66,6 +74,28 @@ export async function fetchDlsStudents(fields: string[]): Promise<DlsStudent[]> 
 }
 
 export const emailOf = (s: DlsStudent) => s.email.trim().toLowerCase();
+
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(v * 10) / 10 : undefined);
+const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 80) : undefined);
+const clean = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+
+/** Compact summary of school indicators kept in members.dls_stats. */
+export function dlsStats(s: DlsStudent): Record<string, unknown> | null {
+  if (typeof s.overallScore !== 'number' && !s.overall) return null;
+  const overall = Object.fromEntries(
+    ['academ', 'sport', 'behavior', 'leadership', 'careerDev', 'reading'].map((k) => [k, num(s.overall?.[k]) ?? 0]),
+  );
+  return clean({
+    overallScore: num(s.overallScore),
+    overall,
+    academic: clean({ average: num(s.academic?.average), participation: num(s.academic?.participation) }),
+    reading: clean({ score: num(s.reading?.score), league: str(s.reading?.league), level: str(s.reading?.level), pagesPerWeek: num(s.reading?.pagesPerWeek), genres: str(s.reading?.genres) }),
+    leadership: clean({ score: num(s.leadership?.score), league: str(s.leadership?.league), service: num(s.leadership?.service), tutoring: num(s.leadership?.tutoring), initiatives: num(s.leadership?.initiatives) }),
+    careerDev: clean({ score: num(s.careerDev?.score), essay: num(s.careerDev?.essay), internships: num(s.careerDev?.internships), skills: num(s.careerDev?.skills), selfAwareness: num(s.careerDev?.selfAwareness) }),
+    sport: clean({ overall: num(s.sport?.overall), achievements: str(s.sport?.achievements) }),
+    behavior: clean({ score: num(s.behaviorBreakdown?.score), violations: num(s.behaviorBreakdown?.violations) }),
+  });
+}
 
 export function errorResponse(e: unknown): Response {
   if (e instanceof HttpError) return json({ ok: false, error: e.message }, e.status);

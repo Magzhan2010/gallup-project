@@ -22,6 +22,8 @@ import { DOMAINS } from '@/lib/strengths/themes';
           <span class="sr-only">Класс</span>
           <select class="field" data-grade><option value="">Все классы</option></select>
         </label>
+        <a href="/admin/teams" class="btn btn-ghost"><Icon name="users" size={18} /> Команды</a>
+        <a href="/admin/analytics" class="btn btn-ghost"><Icon name="chart" size={18} /> Аналитика</a>
         <a href="/admin/import" class="btn btn-ghost" data-admin-only hidden><Icon name="download" size={18} /> Импорт</a>
         <button type="button" class="btn btn-primary" data-admin-only data-sync hidden><Icon name="refresh" size={18} /> Обновить из базы DLS</button>
       </div>
@@ -135,13 +137,13 @@ import { DOMAINS } from '@/lib/strengths/themes';
         return `<tr class="align-top transition hover:bg-paper/60">
           <td class="px-5 py-4"><div class="flex items-center gap-3">
             <span class="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-paper text-xs font-bold text-muted">${r.photo ? `<img src="${r.photo}" alt="" loading="lazy" class="h-full w-full object-cover" />` : initials(r.name)}</span>
-            <span class="min-w-0"><p class="font-semibold">${esc(r.name || 'Без имени')}</p>
+            <span class="min-w-0"><a class="font-semibold hover:underline" href="/admin/student?email=${encodeURIComponent(r.email)}">${esc(r.name || 'Без имени')}</a>
             <p class="text-xs text-muted">${esc(r.email)}${r.hasAccount ? '' : ' · <span class="text-warn">нет аккаунта</span>'}</p></span></div></td>
           <td class="px-5 py-4 text-muted">${esc(r.grade || '—')}</td>
           <td class="px-5 py-4">${gallup}${officialBadge}</td>
           <td class="px-5 py-4">${mbti}</td>
           <td class="px-5 py-4">${gardner}</td>
-          <td class="whitespace-nowrap px-5 py-4 text-right">${r.latest ? `<a class="font-semibold text-brand hover:underline" href="/strengths?attempt=${r.latest.id}">Gallup →</a>` : ''}</td>
+          <td class="whitespace-nowrap px-5 py-4 text-right"><a class="font-semibold text-brand hover:underline" href="/admin/student?email=${encodeURIComponent(r.email)}">Профиль →</a></td>
         </tr>`;
       })
       .join('');
@@ -239,7 +241,7 @@ import { DOMAINS } from '@/lib/strengths/themes';
     }
 
     rows = [...people.values()]
-      .filter((p) => p.role === 'student')
+      .filter((p) => p.role === 'student' || Boolean(p.grade))
       .map((p) => {
         const profile = profileByEmail.get(p.email);
         const attempts = profile ? attemptsByUser.get(profile.id) ?? [] : [];
