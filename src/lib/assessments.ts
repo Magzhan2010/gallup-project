@@ -65,7 +65,7 @@ export function normalizeMbti(raw: string): string | null {
 // ---------------------------------------------------------------------------
 export type IntelligenceId =
   | 'linguistic' | 'logical' | 'spatial' | 'bodily'
-  | 'musical' | 'interpersonal' | 'intrapersonal' | 'naturalistic';
+  | 'musical' | 'interpersonal' | 'intrapersonal' | 'naturalistic' | 'existential';
 
 export interface Intelligence {
   id: IntelligenceId;
@@ -127,7 +127,20 @@ export const INTELLIGENCES: readonly Intelligence[] = [
     careers: 'биология, экология, медицина, агрономия, ветеринария',
     aliases: ['naturalistic', 'naturalist', 'natural', 'натуралистический', 'природный', 'естественнонаучный'],
   },
+  {
+    id: 'existential', name: 'Existential', short: 'Смыслы и большие вопросы', color: '#B08A2E',
+    description: 'Интерес к большим вопросам: смысл жизни, ценности, будущее человечества, философия и этика.',
+    careers: 'философия, психология, педагогика, социальные науки, журналистика',
+    aliases: ['existential', 'экзистенциальный', 'духовный'],
+  },
 ] as const;
+
+/** Keys used by the DLS Student API for the same intelligences. */
+export const DLS_INTELLIGENCE_KEYS: Record<string, IntelligenceId> = {
+  linguistic: 'linguistic', logical: 'logical', visual: 'spatial', spatial: 'spatial', bodily: 'bodily',
+  musical: 'musical', interpersonal: 'interpersonal', intrapersonal: 'intrapersonal',
+  naturalistic: 'naturalistic', existential: 'existential',
+};
 
 export function getIntelligence(id: string): Intelligence | undefined {
   return INTELLIGENCES.find((i) => i.id === id);

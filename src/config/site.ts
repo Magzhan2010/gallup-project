@@ -16,7 +16,7 @@ export const SITE = {
 /** External assessments. Replace the links with the ones your school uses. */
 export const EXTERNAL_TESTS = {
   mbti: { url: 'https://www.16personalities.com/ru/test-lichnosti', label: '16Personalities' },
-  gardner: { url: 'https://jobcannon.io/ru/assessments/multiple-intelligences', label: 'JobCannon' },
+  gardner: { url: 'https://www.idrlabs.com/ru/multiple-intelligences/test.php', label: 'IDRlabs' },
 } as const;
 
 export const NAV = [

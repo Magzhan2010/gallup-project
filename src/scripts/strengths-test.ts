@@ -243,14 +243,12 @@ async function openStoredAttempt(id: string) {
 async function saveOfficial() {
   if (!isConfigured() || state.official.length !== 5) return;
   const profile = await getProfile();
-  if (!profile) return;
-  const { error } = await supabase().from('official_strengths').upsert({
-    user_id: profile.id,
-    top5: state.official,
-    taken: radioValue('gallup-date'),
-    confidence: radioValue('gallup-confidence'),
-  });
-  if (error) console.error(error);
+  if (!profile?.email) return;
+  // Requires the student to be in the school roster; silently skip otherwise.
+  const { error } = await supabase()
+    .from('gallup_reports')
+    .upsert({ email: profile.email, top5: state.official }, { onConflict: 'email' });
+  if (error) console.warn(error.message);
 }
 
 async function prefillStudent() {

@@ -19,11 +19,26 @@ export interface MemberRow {
   full_name: string;
   grade: string | null;
   role: Role;
+  mentor?: string | null;
+  english_level?: string | null;
+  photo_path?: string | null;
+  synced_at?: string | null;
+}
+
+export interface GallupReportRow {
+  email: string;
+  top5: string[] | null;
+  report_url: string | null;
+  file_path: string | null;
+  dls_url: string | null;
+  updated_at: string;
 }
 
 export interface MbtiRow {
   email: string;
   type: string;
+  title?: string | null;
+  file_url?: string | null;
   scores: Record<string, number> | null;
   taken_on: string | null;
 }
@@ -133,6 +148,27 @@ export const ROLE_LABEL: Record<Role, string> = {
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '•';
+}
+
+/** Access token of the current session, for calling our own admin API. */
+export async function accessToken(): Promise<string | null> {
+  return (await getSession())?.access_token ?? null;
+}
+
+/** Short-lived signed URLs for private files, keyed by path. */
+export async function signedUrls(bucket: string, paths: string[], expiresIn = 3600): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const unique = [...new Set(paths.filter(Boolean))];
+  if (!unique.length) return out;
+  const { data, error } = await supabase().storage.from(bucket).createSignedUrls(unique, expiresIn);
+  if (error) {
+    console.error(error);
+    return out;
+  }
+  for (const item of (data ?? []) as { path: string | null; signedUrl: string | null }[]) {
+    if (item.path && item.signedUrl) out.set(item.path, item.signedUrl);
+  }
+  return out;
 }
 
 export function formatDate(iso: string): string {

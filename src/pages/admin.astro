@@ -22,9 +22,12 @@ import { DOMAINS } from '@/lib/strengths/themes';
           <span class="sr-only">Класс</span>
           <select class="field" data-grade><option value="">Все классы</option></select>
         </label>
-        <a href="/admin/import" class="btn btn-primary" data-admin-only hidden><Icon name="download" size={18} /> Импорт данных</a>
+        <a href="/admin/import" class="btn btn-ghost" data-admin-only hidden><Icon name="download" size={18} /> Импорт</a>
+        <button type="button" class="btn btn-primary" data-admin-only data-sync hidden><Icon name="refresh" size={18} /> Обновить из базы DLS</button>
       </div>
     </div>
+
+    <div class="mt-5" data-sync-status role="status" hidden></div>
 
     <div class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {DOMAINS.map((d) => (
@@ -63,7 +66,8 @@ import { DOMAINS } from '@/lib/strengths/themes';
 </BaseLayout>
 
 <script>
-  import { formatDate, requireProfile, supabase, type GardnerRow, type MbtiRow, type MemberRow, type Profile } from '@/lib/supabase';
+  import { accessToken, formatDate, requireProfile, signedUrls, supabase, type GallupReportRow, type GardnerRow, type MbtiRow, type MemberRow, type Profile } from '@/lib/supabase';
+  import { initials } from '@/lib/supabase';
   import { getTheme, DOMAINS, type DomainId } from '@/lib/strengths/themes';
   import { mbtiGroup, rankGardner } from '@/lib/assessments';
 
@@ -73,6 +77,8 @@ import { DOMAINS } from '@/lib/strengths/themes';
     name: string;
     grade: string;
     hasAccount: boolean;
+    photo?: string;
+    official?: GallupReportRow;
     latest?: Attempt;
     attempts: number;
     mbti?: MbtiRow;
@@ -115,17 +121,24 @@ import { DOMAINS } from '@/lib/strengths/themes';
               return `<span class="d-${t?.domain ?? 'strategic'} inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium" style="background:var(--dc-soft)"><i class="h-1.5 w-1.5 rounded-full" style="background:var(--dc)"></i>${esc(n)}</span>`;
             }).join('')}</div><p class="mt-1 text-xs text-muted">${formatDate(r.latest.created_at)}${r.attempts > 1 ? ` · ${r.attempts} попыт.` : ''}</p>`
           : dash;
+        const off = r.official;
+        const offLink = off ? (off.dls_url || off.report_url) : null;
+        const officialBadge = off && (off.top5?.length || off.dls_url || off.report_url || off.file_path)
+          ? `<p class="mt-2"><${offLink ? `a href="${esc(offLink)}" target="_blank" rel="noopener noreferrer"` : 'span'} class="inline-flex items-center gap-1 rounded-md bg-strat-soft px-2 py-0.5 text-[11px] font-semibold text-ok">✓ Официальный Gallup${off.top5?.length ? `: ${off.top5.slice(0, 3).map(esc).join(', ')}…` : ''}</${offLink ? 'a' : 'span'}></p>`
+          : '';
         const mbti = r.mbti
-          ? `<span class="font-display text-base font-bold" style="color:${mbtiGroup(r.mbti.type).color}">${esc(r.mbti.type)}</span>`
+          ? `<span class="font-display text-base font-bold" style="color:${mbtiGroup(r.mbti.type).color}">${esc(r.mbti.type)}</span>${r.mbti.title ? `<p class="text-xs text-muted">${esc(r.mbti.title)}</p>` : ''}`
           : dash;
         const gardner = r.gardner
           ? rankGardner(r.gardner.scores).slice(0, 2).map(([it]) => `<span class="mr-1 inline-flex items-center gap-1.5 text-xs font-medium"><i class="h-2 w-2 rounded-full" style="background:${it.color}"></i>${it.name}</span>`).join('')
           : dash;
         return `<tr class="align-top transition hover:bg-paper/60">
-          <td class="px-5 py-4"><p class="font-semibold">${esc(r.name || 'Без имени')}</p>
-            <p class="text-xs text-muted">${esc(r.email)}${r.hasAccount ? '' : ' · <span class="text-warn">нет аккаунта</span>'}</p></td>
+          <td class="px-5 py-4"><div class="flex items-center gap-3">
+            <span class="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-paper text-xs font-bold text-muted">${r.photo ? `<img src="${r.photo}" alt="" loading="lazy" class="h-full w-full object-cover" />` : initials(r.name)}</span>
+            <span class="min-w-0"><p class="font-semibold">${esc(r.name || 'Без имени')}</p>
+            <p class="text-xs text-muted">${esc(r.email)}${r.hasAccount ? '' : ' · <span class="text-warn">нет аккаунта</span>'}</p></span></div></td>
           <td class="px-5 py-4 text-muted">${esc(r.grade || '—')}</td>
-          <td class="px-5 py-4">${gallup}</td>
+          <td class="px-5 py-4">${gallup}${officialBadge}</td>
           <td class="px-5 py-4">${mbti}</td>
           <td class="px-5 py-4">${gardner}</td>
           <td class="whitespace-nowrap px-5 py-4 text-right">${r.latest ? `<a class="font-semibold text-brand hover:underline" href="/strengths?attempt=${r.latest.id}">Gallup →</a>` : ''}</td>
@@ -134,23 +147,65 @@ import { DOMAINS } from '@/lib/strengths/themes';
       .join('');
   }
 
+  function syncStatus(kind: 'info' | 'ok' | 'bad', html: string) {
+    const c = { info: 'bg-brand-50 text-ink', ok: 'bg-strat-soft text-ok', bad: 'bg-infl-soft text-bad' }[kind];
+    const box = $('[data-sync-status]');
+    box.hidden = false;
+    box.innerHTML = `<div class="rounded-xl px-4 py-3 text-sm ${c}">${html}</div>`;
+  }
+
+  async function callAdmin(path: string): Promise<Record<string, unknown>> {
+    const token = await accessToken();
+    const res = await fetch(path, { method: 'POST', headers: { Authorization: `Bearer ${token ?? ''}` } });
+    const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!res.ok || !body['ok']) throw new Error(String(body['error'] ?? `HTTP ${res.status}`));
+    return body;
+  }
+
+  async function sync() {
+    const btn = $<HTMLButtonElement>('[data-sync]');
+    btn.disabled = true;
+    try {
+      syncStatus('info', 'Загружаем учеников и психометрию из базы DLS…');
+      const d = await callAdmin('/api/admin/sync');
+      let offset: number | null = 0;
+      let saved = 0;
+      const failed: string[] = [];
+      while (offset !== null) {
+        const p = await callAdmin(`/api/admin/sync-photos?offset=${offset}&limit=16`);
+        saved += Number(p['saved'] ?? 0);
+        for (const f of (p['failed'] as { email: string; reason: string }[]) ?? []) failed.push(`${f.email} (${f.reason})`);
+        syncStatus('info', `Ученики обновлены (${d['students']}). Фото: ${p['done']} из ${p['total']}…`);
+        offset = (p['next'] as number | null) ?? null;
+      }
+      syncStatus('ok', `Готово: учеников ${d['students']}, MBTI ${d['mbti']}, Gardner ${d['gardner']}, официальных Gallup ${d['gallup']}, фото ${saved}.` +
+        (failed.length ? ` <span class="text-warn">Без фото: ${failed.length}.</span>` : '') + ' Обновляем список…');
+      window.setTimeout(() => location.reload(), 1500);
+    } catch (e) {
+      syncStatus('bad', `Не удалось обновить: ${esc(e instanceof Error ? e.message : 'ошибка')}`);
+      btn.disabled = false;
+    }
+  }
+
   async function init() {
     const me = await requireProfile(['teacher', 'admin']);
     if (!me) return;
     if (me.role === 'admin') {
-      $('[data-admin-only]').hidden = false;
+      document.querySelectorAll<HTMLElement>('[data-admin-only]').forEach((el) => (el.hidden = false));
+      $('[data-sync]').addEventListener('click', () => void sync());
       $('[data-role-label]').textContent = 'Кабинет администратора';
     }
 
     const db = supabase();
-    const [membersRes, profilesRes, attemptsRes, mbtiRes, gardnerRes] = await Promise.all([
-      db.from('members').select('email, full_name, grade, role'),
+    const [membersRes, profilesRes, attemptsRes, mbtiRes, gardnerRes, gallupRes] = await Promise.all([
+      db.from('members').select('email, full_name, grade, role, photo_path'),
       db.from('profiles').select('id, email, full_name, grade, role, school_id'),
       db.from('strengths_attempts').select('id, user_id, created_at, ranking').order('created_at', { ascending: false }),
-      db.from('mbti_results').select('email, type, scores, taken_on'),
+      db.from('mbti_results').select('email, type, title, scores, taken_on'),
       db.from('gardner_results').select('email, scores, taken_on'),
+      db.from('gallup_reports').select('email, top5, report_url, file_path, dls_url, updated_at'),
     ]);
-    const failed = [membersRes, profilesRes, attemptsRes, mbtiRes, gardnerRes].find((r) => r.error);
+    const failed = [membersRes, profilesRes, attemptsRes, mbtiRes, gardnerRes, gallupRes].find((r) => r.error);
     if (failed) {
       console.error(failed.error);
       $('[data-summary]').textContent = 'Не удалось загрузить данные. Обнови страницу.';
@@ -168,6 +223,9 @@ import { DOMAINS } from '@/lib/strengths/themes';
     }
     const mbtiByEmail = new Map((mbtiRes.data as MbtiRow[]).map((m) => [m.email, m]));
     const gardnerByEmail = new Map((gardnerRes.data as GardnerRow[]).map((g) => [g.email, g]));
+    const gallupByEmail = new Map((gallupRes.data as GallupReportRow[]).map((g) => [g.email, g]));
+    const photoPathByEmail = new Map(members.filter((m) => m.photo_path).map((m) => [m.email, m.photo_path!]));
+    const photoUrls = await signedUrls('photos', [...photoPathByEmail.values()]);
 
     // Students = roster students + accounts not in the roster
     const people = new Map<string, { email: string; name: string; grade: string; role: string }>();
@@ -187,6 +245,10 @@ import { DOMAINS } from '@/lib/strengths/themes';
         if (mb) row.mbti = mb;
         const gd = gardnerByEmail.get(p.email);
         if (gd) row.gardner = gd;
+        const off = gallupByEmail.get(p.email);
+        if (off) row.official = off;
+        const photo = photoUrls.get(photoPathByEmail.get(p.email) ?? '');
+        if (photo) row.photo = photo;
         return row;
       })
       .sort((a, b) => a.grade.localeCompare(b.grade, 'ru', { numeric: true }) || a.name.localeCompare(b.name, 'ru'));
@@ -194,7 +256,8 @@ import { DOMAINS } from '@/lib/strengths/themes';
     const withGallup = rows.filter((r) => r.latest).length;
     const withMbti = rows.filter((r) => r.mbti).length;
     const withGardner = rows.filter((r) => r.gardner).length;
-    $('[data-summary]').textContent = `${rows.length} учеников · Gallup: ${withGallup} · MBTI: ${withMbti} · Gardner: ${withGardner}`;
+    const withOfficial = rows.filter((r) => r.official).length;
+    $('[data-summary]').textContent = `${rows.length} учеников · тест на сайте: ${withGallup} · официальный Gallup: ${withOfficial} · MBTI: ${withMbti} · Gardner: ${withGardner}`;
 
     const counts = Object.fromEntries(DOMAINS.map((d) => [d.id, 0])) as Record<DomainId, number>;
     for (const r of rows) {
