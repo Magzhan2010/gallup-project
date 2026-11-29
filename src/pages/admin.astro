@@ -156,7 +156,11 @@ import { DOMAINS } from '@/lib/strengths/themes';
 
   async function callAdmin(path: string): Promise<Record<string, unknown>> {
     const token = await accessToken();
-    const res = await fetch(path, { method: 'POST', headers: { Authorization: `Bearer ${token ?? ''}` } });
+    const res = await fetch(path, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token ?? ''}`, 'Content-Type': 'application/json' },
+      body: '{}',
+    });
     const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     if (!res.ok || !body['ok']) throw new Error(String(body['error'] ?? `HTTP ${res.status}`));
     return body;
