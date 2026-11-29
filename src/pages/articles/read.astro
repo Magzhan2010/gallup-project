@@ -1,0 +1,154 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Статья">
+  <div class="read-progress" data-progress aria-hidden="true"></div>
+  <article class="pb-16" data-article>
+    <div class="h-56 animate-pulse bg-line/60"></div>
+    <div class="container max-w-3xl space-y-4 py-10">
+      <div class="h-10 w-3/4 animate-pulse rounded-xl bg-line/60"></div>
+      <div class="h-4 w-full animate-pulse rounded bg-line/60"></div>
+      <div class="h-4 w-5/6 animate-pulse rounded bg-line/60"></div>
+    </div>
+  </article>
+</BaseLayout>
+
+<script>
+  import { formatDate, requireProfile, supabase, type Article, type Profile } from '@/lib/supabase';
+  import { ARTICLE_CATEGORY, ARTICLE_STATUS } from '@/lib/opportunities';
+  import { readingMinutes, renderMarkdown } from '@/lib/markdown';
+  import { empty, esc } from '@/lib/views';
+
+  const root = document.querySelector<HTMLElement>('[data-article]')!;
+  const id = new URLSearchParams(location.search).get('id') ?? '';
+  let me: Profile;
+  let a: Article;
+  let liked = false;
+  let likeCount = 0;
+
+  function moderation(): string {
+    if (me.role === 'student' || a.status === 'published') return '';
+    return `<div class="card mt-10 space-y-3 border-brand/30 p-5 print:hidden" data-mod>
+      <p class="font-semibold">Модерация</p>
+      <p class="text-sm text-muted">Опубликованная статья видна всем ученикам и учителям школы. Если нужны правки — напиши автору, что исправить.</p>
+      <textarea class="field" rows="2" maxlength="1000" placeholder="Комментарий для автора (необязательно для публикации)" data-note>${esc(a.review_note ?? '')}</textarea>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="btn btn-primary" data-publish>Опубликовать</button>
+        <button type="button" class="btn btn-ghost" data-reject>Вернуть на доработку</button>
+      </div></div>`;
+  }
+
+  function render() {
+    const c = ARTICLE_CATEGORY[a.category];
+    const canEdit = a.author_id === me.id || me.role !== 'student';
+    const [statusLabel] = ARTICLE_STATUS[a.status];
+    document.title = `${a.title} — DLS Compass`;
+    root.innerHTML = `
+      <header class="relative overflow-hidden bg-gradient-to-br ${c.gradient} text-white">
+        <span class="pointer-events-none absolute -bottom-10 right-4 select-none text-[220px] leading-none opacity-20" aria-hidden="true">${c.emoji}</span>
+        <div class="container relative max-w-3xl py-12 sm:py-16">
+          <a href="/articles" class="text-sm font-semibold text-white/80 hover:text-white print:hidden">← Все статьи</a>
+          <p class="mt-6 inline-flex rounded-full bg-white/20 px-3 py-1 text-xs font-semibold backdrop-blur">${c.emoji} ${c.label}</p>
+          <h1 class="mt-4 text-3xl font-bold leading-tight sm:text-5xl">${esc(a.title)}</h1>
+          ${a.summary ? `<p class="mt-4 text-lg text-white/85">${esc(a.summary)}</p>` : ''}
+          <p class="mt-6 flex flex-wrap gap-x-3 gap-y-1 text-sm text-white/85">
+            <span class="font-semibold text-white">${esc(a.author_name || 'Автор')}</span>
+            <span>${formatDate(a.published_at ?? a.updated_at)}</span><span>· ${readingMinutes(a.body)} мин чтения</span>
+          </p>
+        </div>
+      </header>
+      <div class="container max-w-3xl py-10">
+        ${a.status !== 'published' ? `<div class="mb-8 rounded-2xl border border-line bg-paper p-4 text-sm"><b>${statusLabel}.</b> ${
+          a.status === 'pending' ? 'Статью увидят все, когда учитель её опубликует.' :
+          a.status === 'draft' ? 'Черновик видишь только ты.' : 'Учитель вернул статью на доработку.'}
+          ${a.review_note ? `<p class="mt-2 text-muted">Комментарий: ${esc(a.review_note)}</p>` : ''}</div>` : ''}
+        <div class="article-body">${renderMarkdown(a.body)}</div>
+        <div class="mt-12 flex flex-wrap items-center gap-3 border-t border-line pt-6 print:hidden">
+          <button type="button" class="btn ${liked ? 'btn-primary' : 'btn-ghost'}" data-like ${a.status !== 'published' ? 'disabled' : ''}>
+            <span class="text-lg leading-none">${liked ? '♥' : '♡'}</span> Полезно · <span data-like-count>${likeCount}</span></button>
+          <button type="button" class="btn btn-ghost" data-share>Скопировать ссылку</button>
+          ${canEdit ? `<a class="btn btn-ghost" href="/articles/write?id=${esc(a.id)}">Редактировать</a>` : ''}
+          ${a.author_id === me.id || me.role === 'admin' ? '<button type="button" class="btn btn-ghost text-bad" data-delete>Удалить</button>' : ''}
+        </div>
+        ${moderation()}
+        <div class="mt-14" data-more></div>
+      </div>`;
+  }
+
+  async function loadMore() {
+    const { data } = await supabase().from('articles').select('id, title, category, summary')
+      .eq('status', 'published').eq('category', a.category).neq('id', a.id).limit(3);
+    const list = (data as Pick<Article, 'id' | 'title' | 'category' | 'summary'>[] | null) ?? [];
+    if (!list.length) return;
+    document.querySelector('[data-more]')!.innerHTML = `<h2 class="text-xl font-semibold">Читать дальше</h2>
+      <div class="mt-4 grid gap-3">${list.map((x) => `<a href="/articles/read?id=${esc(x.id)}" class="card flex items-center gap-4 p-4 transition hover:shadow-lift">
+        <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-gradient-to-br ${ARTICLE_CATEGORY[x.category].gradient} text-2xl">${ARTICLE_CATEGORY[x.category].emoji}</span>
+        <span><span class="block font-semibold">${esc(x.title)}</span><span class="line-clamp-1 text-sm text-muted">${esc(x.summary)}</span></span></a>`).join('')}</div>`;
+  }
+
+  async function setStatus(status: 'published' | 'rejected') {
+    const note = document.querySelector<HTMLTextAreaElement>('[data-note]')?.value.trim() || null;
+    if (status === 'rejected' && !note) { alert('Напиши автору, что нужно исправить.'); return; }
+    const { error } = await supabase().from('articles').update({ status, review_note: note }).eq('id', a.id);
+    if (error) { alert(`Не удалось: ${error.message}`); return; }
+    location.reload();
+  }
+
+  async function init() {
+    const p = await requireProfile();
+    if (!p) return;
+    me = p;
+    const { data, error } = await supabase().from('articles')
+      .select('id, author_id, author_name, title, summary, body, category, status, review_note, published_at, created_at, updated_at').eq('id', id).maybeSingle();
+    if (error || !data) {
+      root.innerHTML = `<div class="container max-w-3xl py-16">${empty('Статья не найдена или ещё не опубликована.', '/articles', 'Все статьи')}</div>`;
+      return;
+    }
+    a = data as Article;
+    const [{ count }, mine] = await Promise.all([
+      supabase().from('article_likes').select('*', { count: 'exact', head: true }).eq('article_id', id),
+      supabase().from('article_likes').select('article_id').eq('article_id', id).eq('user_id', me.id).maybeSingle(),
+    ]);
+    likeCount = count ?? 0;
+    liked = Boolean(mine.data);
+    render();
+    void loadMore();
+
+    root.addEventListener('click', async (e) => {
+      const t = e.target as Element;
+      if (t.closest('[data-like]')) {
+        liked = !liked;
+        likeCount += liked ? 1 : -1;
+        render();
+        void loadMore();
+        const res = liked
+          ? await supabase().from('article_likes').insert({ article_id: a.id })
+          : await supabase().from('article_likes').delete().eq('article_id', a.id).eq('user_id', me.id);
+        if (res.error) console.error(res.error);
+      } else if (t.closest('[data-share]')) {
+        await navigator.clipboard.writeText(location.href).catch(() => undefined);
+        const b = t.closest<HTMLButtonElement>('[data-share]')!;
+        b.textContent = 'Ссылка скопирована ✓';
+      } else if (t.closest('[data-publish]')) {
+        await setStatus('published');
+      } else if (t.closest('[data-reject]')) {
+        await setStatus('rejected');
+      } else if (t.closest('[data-delete]') && confirm('Удалить статью безвозвратно?')) {
+        const { error: err } = await supabase().from('articles').delete().eq('id', a.id);
+        if (err) alert(`Не удалось удалить: ${err.message}`);
+        else location.href = '/articles?tab=mine';
+      }
+    });
+
+    const bar = document.querySelector<HTMLElement>('[data-progress]')!;
+    const onScroll = () => {
+      const max = document.documentElement.scrollHeight - innerHeight;
+      bar.style.setProperty('--p', String(max > 0 ? Math.min(1, scrollY / max) : 0));
+    };
+    addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
+  void init();
+</script>

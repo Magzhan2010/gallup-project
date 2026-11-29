@@ -1,0 +1,298 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Icon from '@/components/Icon.astro';
+import { OPP_FORMAT, OPP_KIND } from '@/lib/opportunities';
+import { CAREER_FIELDS } from '@/lib/career';
+
+const kinds = Object.entries(OPP_KIND);
+const formats = Object.entries(OPP_FORMAT);
+---
+
+<BaseLayout title="Возможности">
+  <section class="relative overflow-hidden border-b border-line">
+    <div class="blob right-[-8%] top-[-50%] h-[440px] w-[440px] bg-strat/20" aria-hidden="true"></div>
+    <div class="container relative py-12 sm:py-16">
+      <p class="eyebrow">Возможности</p>
+      <div class="mt-3 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div class="max-w-2xl">
+          <h1 class="text-4xl font-bold leading-tight sm:text-5xl">Олимпиады, летние школы и стажировки</h1>
+          <p class="mt-4 text-lg text-muted">Подборка от учителей школы. Метка «Подходит тебе» ставится по твоей карьерной карте и классу. Сохраняй, отмечай заявки и добавляй в цели.</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-shine btn-lg shrink-0" data-new hidden><Icon name="sparkles" size={18} /> Добавить возможность</button>
+      </div>
+      <div class="mt-8 grid max-w-2xl grid-cols-3 gap-3" data-stats></div>
+    </div>
+  </section>
+
+  <div class="container space-y-6 py-8 sm:py-10">
+    <div class="flex flex-wrap gap-2" data-views>
+      <button type="button" class="chip px-3.5 py-2 text-sm" aria-pressed="true" data-view="all">Все</button>
+      <button type="button" class="chip px-3.5 py-2 text-sm" aria-pressed="false" data-view="fit">✨ Подходит мне</button>
+      <button type="button" class="chip px-3.5 py-2 text-sm" aria-pressed="false" data-view="saved">🔖 Мои</button>
+      <button type="button" class="chip px-3.5 py-2 text-sm" aria-pressed="false" data-view="soon">⏰ Дедлайн в 30 дней</button>
+      <label class="ml-auto flex items-center gap-2 text-sm text-muted"><input type="checkbox" class="h-4 w-4 accent-brand" data-past /> Показать прошедшие</label>
+    </div>
+    <div class="flex flex-wrap gap-2" data-kinds>
+      <button type="button" class="chip" aria-pressed="true" data-kind="">Все типы</button>
+      {kinds.map(([k, [e, l]]) => <button type="button" class="chip" aria-pressed="false" data-kind={k}>{e} {l}</button>)}
+    </div>
+
+    <div class="grid gap-5 md:grid-cols-2" data-list>
+      <div class="h-64 animate-pulse rounded-2xl bg-line/60"></div>
+      <div class="h-64 animate-pulse rounded-2xl bg-line/60"></div>
+    </div>
+  </div>
+
+  <dialog class="w-[min(640px,calc(100vw-2rem))] rounded-3xl p-0 shadow-lift backdrop:bg-ink/40 backdrop:backdrop-blur-sm" data-dialog>
+    <form method="dialog" class="max-h-[85vh] space-y-4 overflow-y-auto p-6 sm:p-7" data-form novalidate>
+      <div class="flex items-center justify-between">
+        <h2 class="text-xl font-bold" data-form-title>Новая возможность</h2>
+        <button type="button" class="grid h-9 w-9 place-items-center rounded-lg text-muted hover:bg-paper" data-close aria-label="Закрыть">✕</button>
+      </div>
+      <label class="block"><span class="text-sm font-semibold">Название *</span>
+        <input name="title" required maxlength="160" class="field mt-2" placeholder="Летняя школа по программированию" /></label>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <label class="block"><span class="text-sm font-semibold">Тип</span>
+          <select name="kind" class="field mt-2">{kinds.map(([k, [e, l]]) => <option value={k}>{e} {l}</option>)}</select></label>
+        <label class="block"><span class="text-sm font-semibold">Организатор</span><input name="org" maxlength="160" class="field mt-2" /></label>
+        <label class="block"><span class="text-sm font-semibold">Дедлайн заявки</span><input name="deadline" type="date" class="field mt-2" /></label>
+        <label class="block"><span class="text-sm font-semibold">Дата начала</span><input name="starts_on" type="date" class="field mt-2" /></label>
+        <label class="block"><span class="text-sm font-semibold">Формат</span>
+          <select name="format" class="field mt-2">{formats.map(([k, l]) => <option value={k}>{l}</option>)}</select></label>
+        <label class="block"><span class="text-sm font-semibold">Место</span><input name="location" maxlength="120" class="field mt-2" placeholder="Астана / онлайн" /></label>
+        <label class="block"><span class="text-sm font-semibold">Классы</span><input name="grades" maxlength="20" class="field mt-2" placeholder="9-11" /></label>
+        <label class="block"><span class="text-sm font-semibold">Ссылка</span><input name="url" type="url" class="field mt-2" placeholder="https://…" /></label>
+      </div>
+      <fieldset>
+        <legend class="text-sm font-semibold">Направления (для подбора «Подходит тебе»)</legend>
+        <div class="mt-2 flex flex-wrap gap-2" data-fields>
+          {CAREER_FIELDS.map((f) => <button type="button" class="chip" aria-pressed="false" data-field={f.id}>{f.emoji} {f.name}</button>)}
+        </div>
+      </fieldset>
+      <label class="block"><span class="text-sm font-semibold">Описание</span>
+        <textarea name="description" rows="4" maxlength="4000" class="field mt-2" placeholder="Что это, кому подойдёт, как подать заявку"></textarea></label>
+      <p class="rounded-xl bg-infl-soft px-4 py-3 text-sm text-bad" data-error hidden></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" class="btn btn-ghost" data-close>Отмена</button>
+        <button type="submit" class="btn btn-primary" data-save>Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+</BaseLayout>
+
+<script>
+  import { formatDate, requireProfile, supabase, type Opportunity, type OpportunitySave, type Profile } from '@/lib/supabase';
+  import { OPP_FORMAT, OPP_KIND, SAVE_STATUS, opportunityFit } from '@/lib/opportunities';
+  import { CAREER_FIELDS } from '@/lib/career';
+  import { loadStudent } from '@/lib/student';
+  import { daysLeft, empty, esc } from '@/lib/views';
+
+  type Opp = Opportunity & { opportunity_saves?: { count: number }[] };
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const dialog = $<HTMLDialogElement>('[data-dialog]');
+  const form = $<HTMLFormElement>('[data-form]');
+  let me: Profile;
+  let staff = false;
+  let opps: Opp[] = [];
+  let saves = new Map<string, OpportunitySave['status']>();
+  let careerIds: string[] = [];
+  let view = 'all';
+  let kind = '';
+  let showPast = false;
+  let editing: Opp | null = null;
+
+  const fieldName = (id: string) => CAREER_FIELDS.find((f) => f.id === id);
+  const isPast = (o: Opp) => { const d = daysLeft(o.deadline); return d !== null && d < 0; };
+
+  function deadlineChip(o: Opp): string {
+    const d = daysLeft(o.deadline);
+    if (d === null) return '<span class="text-xs text-muted">Дедлайн уточняется</span>';
+    const tone = d < 0 ? 'bg-paper text-muted' : d <= 7 ? 'bg-bad text-white' : d <= 30 ? 'bg-infl-soft text-bad' : 'bg-strat-soft text-ok';
+    const text = d < 0 ? 'Приём закрыт' : d === 0 ? 'Дедлайн сегодня' : `Осталось ${d} дн.`;
+    return `<span class="rounded-full px-2.5 py-1 text-xs font-semibold ${tone}">${text} · ${formatDate(o.deadline!)}</span>`;
+  }
+
+  function card(o: Opp, i: number): string {
+    const [emoji, label] = OPP_KIND[o.kind];
+    const fit = opportunityFit(o, careerIds, me.grade);
+    const st = saves.get(o.id);
+    const extra = [OPP_FORMAT[o.format], o.location, o.grades ? `${o.grades} класс` : '', o.starts_on ? `старт ${formatDate(o.starts_on)}` : '']
+      .filter(Boolean).map((x) => esc(x)).join(' · ');
+    return `<article class="card pop-in flex flex-col p-6 ${isPast(o) ? 'opacity-60' : ''}" style="--i:${i}">
+      <div class="flex items-start gap-4">
+        <span class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-paper text-2xl">${emoji}</span>
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wide text-muted">${label}</span>
+            ${fit.fits ? '<span class="badge badge-live">✨ Подходит тебе</span>' : ''}
+          </div>
+          <h3 class="mt-1 text-lg font-semibold leading-snug">${esc(o.title)}</h3>
+          ${o.org ? `<p class="text-sm text-muted">${esc(o.org)}</p>` : ''}
+        </div>
+      </div>
+      <div class="mt-4 flex flex-wrap items-center gap-2">${deadlineChip(o)}</div>
+      ${extra ? `<p class="mt-3 text-sm text-muted">${extra}</p>` : ''}
+      ${o.description ? `<p class="mt-3 line-clamp-4 text-sm text-ink/85">${esc(o.description)}</p>` : ''}
+      ${o.fields.length ? `<div class="mt-3 flex flex-wrap gap-1.5">${o.fields.map((f) => {
+        const ff = fieldName(f); if (!ff) return '';
+        return `<span class="rounded-md px-2 py-0.5 text-xs ${fit.overlap.includes(f) ? 'bg-brand-100 font-semibold text-brand' : 'bg-paper text-muted'}">${ff.emoji} ${esc(ff.name)}</span>`;
+      }).join('')}</div>` : ''}
+      <div class="mt-auto flex flex-wrap items-center gap-2 pt-5">
+        ${o.url ? `<a class="btn btn-ghost px-3.5 py-2 text-sm" href="${esc(o.url)}" target="_blank" rel="noopener noreferrer">Сайт ↗</a>` : ''}
+        ${st
+          ? `<select class="field w-auto py-2 text-sm" data-status="${esc(o.id)}" aria-label="Статус">${Object.entries(SAVE_STATUS).map(([k, [e, l]]) => `<option value="${k}" ${k === st ? 'selected' : ''}>${e} ${l}</option>`).join('')}<option value="">✕ Убрать</option></select>`
+          : `<button type="button" class="btn btn-dark px-3.5 py-2 text-sm" data-save-opp="${esc(o.id)}">🔖 Сохранить</button>`}
+        <button type="button" class="btn btn-ghost px-3.5 py-2 text-sm" data-goal="${esc(o.id)}">🎯 В цели</button>
+        ${staff ? `<span class="ml-auto flex items-center gap-3 text-sm">
+          <span class="text-xs text-muted" title="Сколько учеников сохранили">🔖 ${o.opportunity_saves?.[0]?.count ?? 0}</span>
+          <button type="button" class="font-semibold text-muted hover:text-ink" data-edit="${esc(o.id)}">Изменить</button>
+          <button type="button" class="font-semibold text-bad hover:underline" data-del="${esc(o.id)}">Удалить</button></span>` : ''}
+      </div></article>`;
+  }
+
+  function stat(n: number, label: string): string {
+    return `<div class="card p-4"><p class="font-display text-3xl font-bold">${n}</p><p class="text-xs text-muted">${label}</p></div>`;
+  }
+
+  function render() {
+    const open = opps.filter((o) => !isPast(o));
+    $('[data-stats]').innerHTML = stat(open.length, 'открыто сейчас') +
+      stat(open.filter((o) => opportunityFit(o, careerIds, me.grade).fits).length, 'подходят тебе') +
+      stat(saves.size, 'в твоём списке');
+
+    let list = opps.filter((o) => showPast || view === 'saved' || !isPast(o));
+    if (kind) list = list.filter((o) => o.kind === kind);
+    if (view === 'fit') list = list.filter((o) => opportunityFit(o, careerIds, me.grade).fits);
+    if (view === 'saved') list = list.filter((o) => saves.has(o.id));
+    if (view === 'soon') list = list.filter((o) => { const d = daysLeft(o.deadline); return d !== null && d >= 0 && d <= 30; });
+
+    $('[data-list]').innerHTML = list.length ? list.map(card).join('') : `<div class="md:col-span-2">${empty(
+      view === 'fit' && !careerIds.length ? 'Пройди тесты, чтобы мы подобрали возможности под твою карьерную карту.' :
+      view === 'saved' ? 'Ты ещё ничего не сохранил. Нажми «Сохранить» на интересной возможности.' :
+      staff ? 'Здесь пока пусто. Добавь первую олимпиаду или летнюю школу.' : 'Пока ничего нет — учителя скоро добавят новые возможности.',
+      view === 'fit' && !careerIds.length ? '/tests' : undefined, 'К тестам')}</div>`;
+  }
+
+  async function load() {
+    const sel = staff ? '*, opportunity_saves(count)' : '*';
+    const [o, s] = await Promise.all([
+      supabase().from('opportunities').select(sel).order('deadline', { ascending: true, nullsFirst: false }),
+      supabase().from('opportunity_saves').select('opportunity_id, status').eq('user_id', me.id),
+    ]);
+    opps = (o.data as Opp[] | null) ?? [];
+    saves = new Map(((s.data as Pick<OpportunitySave, 'opportunity_id' | 'status'>[] | null) ?? []).map((x) => [x.opportunity_id, x.status]));
+    render();
+  }
+
+  function openDialog(o: Opp | null) {
+    editing = o;
+    form.reset();
+    $('[data-error]').hidden = true;
+    $('[data-form-title]').textContent = o ? 'Изменить возможность' : 'Новая возможность';
+    const set = (n: string, v: string | null) => ((form.elements.namedItem(n) as HTMLInputElement).value = v ?? '');
+    if (o) for (const k of ['title', 'kind', 'org', 'deadline', 'starts_on', 'format', 'location', 'grades', 'url', 'description'] as const) set(k, o[k]);
+    document.querySelectorAll<HTMLElement>('[data-field]').forEach((b) => b.setAttribute('aria-pressed', String(Boolean(o?.fields.includes(b.dataset['field'] ?? '')))));
+    dialog.showModal();
+  }
+
+  async function saveOpp() {
+    const v = (n: string) => ((form.elements.namedItem(n) as HTMLInputElement).value ?? '').trim();
+    const err = (m: string) => { $('[data-error]').textContent = m; $('[data-error]').hidden = false; };
+    if (v('title').length < 3) return err('Укажи название (от 3 символов).');
+    if (v('url') && !/^https?:\/\/\S+$/.test(v('url'))) return err('Ссылка должна начинаться с https://');
+    const row = {
+      title: v('title'), kind: v('kind'), org: v('org') || null, deadline: v('deadline') || null, starts_on: v('starts_on') || null,
+      format: v('format'), location: v('location') || null, grades: v('grades') || null, url: v('url') || null, description: v('description') || null,
+      fields: [...document.querySelectorAll<HTMLElement>('[data-field][aria-pressed="true"]')].map((b) => b.dataset['field']!),
+    };
+    const res = editing
+      ? await supabase().from('opportunities').update(row).eq('id', editing.id)
+      : await supabase().from('opportunities').insert(row);
+    if (res.error) return err(`Не удалось сохранить: ${res.error.message}`);
+    dialog.close();
+    await load();
+  }
+
+  async function init() {
+    const p = await requireProfile();
+    if (!p) return;
+    me = p;
+    staff = p.role !== 'student';
+    if (staff) $('[data-new]').hidden = false;
+    if (p.email) {
+      try { careerIds = (await loadStudent(p.email)).career.filter((c) => c.score > 0).slice(0, 5).map((c) => c.field.id); } catch { careerIds = []; }
+    }
+    if (new URLSearchParams(location.search).get('view') === 'saved') {
+      view = 'saved';
+      document.querySelectorAll('[data-view]').forEach((x) => x.setAttribute('aria-pressed', String((x as HTMLElement).dataset['view'] === 'saved')));
+    }
+    await load();
+
+    const chips = (sel: string, attr: string, cb: (v: string) => void) => $(sel).addEventListener('click', (e) => {
+      const b = (e.target as Element).closest<HTMLElement>(`[${attr}]`);
+      if (!b) return;
+      $(sel).querySelectorAll(`[${attr}]`).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      cb(b.getAttribute(attr) ?? '');
+      render();
+    });
+    chips('[data-views]', 'data-view', (v) => (view = v));
+    chips('[data-kinds]', 'data-kind', (v) => (kind = v));
+    $<HTMLInputElement>('[data-past]').addEventListener('change', (e) => { showPast = (e.target as HTMLInputElement).checked; render(); });
+
+    $('[data-new]').addEventListener('click', () => openDialog(null));
+    $('[data-fields]').addEventListener('click', (e) => {
+      const b = (e.target as Element).closest<HTMLElement>('[data-field]');
+      if (b) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+    });
+    form.addEventListener('submit', (e) => { e.preventDefault(); void saveOpp(); });
+    document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dialog.close()));
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+
+    const list = $('[data-list]');
+    list.addEventListener('click', async (e) => {
+      const t = e.target as Element;
+      const save = t.closest<HTMLElement>('[data-save-opp]');
+      if (save) {
+        const { error } = await supabase().from('opportunity_saves').insert({ opportunity_id: save.dataset['saveOpp'] });
+        if (error) return alert(`Не удалось сохранить: ${error.message}`);
+        saves.set(save.dataset['saveOpp']!, 'saved');
+        return render();
+      }
+      const goal = t.closest<HTMLButtonElement>('[data-goal]');
+      if (goal) {
+        const o = opps.find((x) => x.id === goal.dataset['goal']);
+        if (!o || !me.email) return;
+        const { error } = await supabase().from('goals').insert({
+          email: me.email, title: `Подать заявку: ${o.title}`.slice(0, 160), area: o.kind === 'olympiad' ? 'academic' : 'career',
+          due_on: o.deadline, status: 'todo',
+          steps: [{ text: 'Изучить требования на сайте', done: false }, { text: 'Подготовить документы', done: false }, { text: 'Отправить заявку', done: false }],
+        });
+        if (error) return alert(`Не удалось добавить цель: ${error.message}`);
+        goal.textContent = '✓ Добавлено в цели';
+        goal.disabled = true;
+        return;
+      }
+      const edit = t.closest<HTMLElement>('[data-edit]');
+      if (edit) return openDialog(opps.find((x) => x.id === edit.dataset['edit']) ?? null);
+      const del = t.closest<HTMLElement>('[data-del]');
+      if (del && confirm('Удалить возможность? Сохранения учеников тоже удалятся.')) {
+        const { error } = await supabase().from('opportunities').delete().eq('id', del.dataset['del']!);
+        if (error) return alert(`Не удалось удалить: ${error.message}`);
+        await load();
+      }
+    });
+    list.addEventListener('change', async (e) => {
+      const s = (e.target as Element).closest<HTMLSelectElement>('[data-status]');
+      if (!s) return;
+      const oid = s.dataset['status']!;
+      const res = s.value
+        ? await supabase().from('opportunity_saves').update({ status: s.value }).eq('opportunity_id', oid).eq('user_id', me.id)
+        : await supabase().from('opportunity_saves').delete().eq('opportunity_id', oid).eq('user_id', me.id);
+      if (res.error) return alert(`Не удалось: ${res.error.message}`);
+      if (s.value) saves.set(oid, s.value as OpportunitySave['status']); else saves.delete(oid);
+      render();
+    });
+  }
+
+  void init();
+</script>

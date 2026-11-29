@@ -1,0 +1,182 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Icon from '@/components/Icon.astro';
+import { ARTICLE_CATEGORY } from '@/lib/opportunities';
+
+const cats = Object.entries(ARTICLE_CATEGORY);
+---
+
+<BaseLayout title="Статьи">
+  <section class="relative overflow-hidden border-b border-line">
+    <div class="blob left-[-10%] top-[-40%] h-[420px] w-[420px] bg-brand/20" aria-hidden="true"></div>
+    <div class="container relative py-12 sm:py-16">
+      <p class="eyebrow">База знаний DLS</p>
+      <div class="mt-3 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div class="max-w-2xl">
+          <h1 class="text-4xl font-bold leading-tight sm:text-5xl">Статьи о росте, карьере и поступлении</h1>
+          <p class="mt-4 text-lg text-muted">Пишут учителя, ученики и выпускники. Делись опытом олимпиад, проектов и поступления — учитель проверит статью и опубликует её.</p>
+        </div>
+        <a href="/articles/write" class="btn btn-primary btn-shine btn-lg shrink-0" data-write hidden><Icon name="sparkles" size={18} /> Написать статью</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="container space-y-8 py-8 sm:py-10">
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div class="flex flex-wrap gap-2" data-tabs>
+        <button type="button" class="chip px-3.5 py-2 text-sm" aria-pressed="true" data-tab="all">Все статьи</button>
+        <button type="button" class="chip px-3.5 py-2 text-sm" aria-pressed="false" data-tab="mine">Мои <span data-count-mine></span></button>
+        <button type="button" class="chip px-3.5 py-2 text-sm" aria-pressed="false" data-tab="review" hidden>На модерации <span class="ml-1 rounded-full bg-bad px-1.5 text-[11px] text-white" data-count-review hidden></span></button>
+      </div>
+      <label class="relative block w-full lg:w-80">
+        <span class="sr-only">Поиск по статьям</span>
+        <input type="search" class="field pl-10" placeholder="Поиск по статьям" data-search />
+        <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true">⌕</span>
+      </label>
+    </div>
+
+    <div class="flex flex-wrap gap-2" data-cats>
+      <button type="button" class="chip" aria-pressed="true" data-cat="">Все темы</button>
+      {cats.map(([k, c]) => <button type="button" class="chip" aria-pressed="false" data-cat={k}>{c.emoji} {c.label}</button>)}
+    </div>
+
+    <div data-featured></div>
+
+    <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-list>
+      <div class="h-80 animate-pulse rounded-2xl bg-line/60"></div>
+      <div class="h-80 animate-pulse rounded-2xl bg-line/60"></div>
+      <div class="h-80 animate-pulse rounded-2xl bg-line/60"></div>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { formatDate, requireProfile, supabase, type Article, type Profile } from '@/lib/supabase';
+  import { ARTICLE_CATEGORY, ARTICLE_STATUS } from '@/lib/opportunities';
+  import { plainText, readingMinutes } from '@/lib/markdown';
+  import { empty, esc } from '@/lib/views';
+
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  let me: Profile;
+  let all: Article[] = [];
+  let tab = 'all';
+  let cat = '';
+  let query = '';
+
+  const likes = (a: Article) => a.article_likes?.[0]?.count ?? 0;
+  const dateOf = (a: Article) => formatDate(a.published_at ?? a.updated_at);
+
+  function cover(a: Article, big = false): string {
+    const c = ARTICLE_CATEGORY[a.category];
+    return `<div class="relative overflow-hidden bg-gradient-to-br ${c.gradient} ${big ? 'min-h-[220px] lg:min-h-full' : 'h-36'}">
+      <span class="absolute -bottom-4 -right-2 select-none text-[110px] leading-none opacity-25 transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110" aria-hidden="true">${c.emoji}</span>
+      <span class="absolute left-4 top-4 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-ink">${c.emoji} ${c.label}</span>
+    </div>`;
+  }
+
+  function meta(a: Article): string {
+    return `<p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+      <span class="font-semibold text-ink">${esc(a.author_name || 'Автор')}</span><span>·</span><span>${dateOf(a)}</span>
+      <span>·</span><span>${readingMinutes(a.body)} мин</span><span class="ml-auto">♥ ${likes(a)}</span></p>`;
+  }
+
+  function statusBadge(a: Article): string {
+    if (a.status === 'published' && tab === 'all') return '';
+    const [label, cls] = ARTICLE_STATUS[a.status];
+    return `<span class="badge ${cls}">${label}</span>`;
+  }
+
+  function card(a: Article, i: number): string {
+    return `<a href="/articles/read?id=${esc(a.id)}" class="card group pop-in flex flex-col overflow-hidden transition hover:-translate-y-1 hover:shadow-lift" style="--i:${i}">
+      ${cover(a)}
+      <div class="flex flex-1 flex-col gap-3 p-5">
+        ${statusBadge(a)}
+        <h3 class="text-lg font-semibold leading-snug group-hover:text-brand">${esc(a.title)}</h3>
+        <p class="line-clamp-3 text-sm text-muted">${esc(a.summary || plainText(a.body).slice(0, 180))}</p>
+        <div class="mt-auto pt-2">${meta(a)}</div>
+      </div></a>`;
+  }
+
+  function featured(a: Article): string {
+    return `<a href="/articles/read?id=${esc(a.id)}" class="card group pop-in grid overflow-hidden transition hover:shadow-lift lg:grid-cols-[1.1fr_1fr]">
+      ${cover(a, true)}
+      <div class="flex flex-col gap-4 p-6 sm:p-8">
+        <p class="eyebrow">Свежая статья</p>
+        <h2 class="text-2xl font-bold leading-tight group-hover:text-brand sm:text-3xl">${esc(a.title)}</h2>
+        <p class="text-muted">${esc(a.summary || plainText(a.body).slice(0, 220))}</p>
+        <div class="mt-auto">${meta(a)}</div>
+        <span class="font-semibold text-brand">Читать →</span>
+      </div></a>`;
+  }
+
+  function render() {
+    const q = query.toLowerCase();
+    let list = all.filter((a) =>
+      tab === 'mine' ? a.author_id === me.id : tab === 'review' ? a.status === 'pending' : a.status === 'published');
+    if (cat) list = list.filter((a) => a.category === cat);
+    if (q) list = list.filter((a) => `${a.title} ${a.summary} ${a.author_name} ${a.body}`.toLowerCase().includes(q));
+
+    const showFeatured = tab === 'all' && !cat && !q && list.length > 3;
+    $('[data-featured]').innerHTML = showFeatured ? featured(list[0]!) : '';
+    if (showFeatured) list = list.slice(1);
+
+    $('[data-list]').innerHTML = list.length
+      ? list.map(card).join('')
+      : `<div class="sm:col-span-2 lg:col-span-3">${empty(
+          tab === 'mine' ? 'Ты ещё не написал ни одной статьи. Расскажи про олимпиаду, проект или книгу, которая тебя изменила.' :
+          tab === 'review' ? 'Нет статей на модерации.' : 'Ничего не нашлось. Попробуй другую тему или запрос.',
+          tab === 'mine' ? '/articles/write' : undefined, 'Написать статью')}</div>`;
+
+    $('[data-count-mine]').textContent = String(all.filter((a) => a.author_id === me.id).length);
+    const pending = all.filter((a) => a.status === 'pending').length;
+    $('[data-count-review]').textContent = String(pending);
+    $('[data-count-review]').hidden = !pending;
+  }
+
+  async function init() {
+    const p = await requireProfile();
+    if (!p) return;
+    me = p;
+    $('[data-write]').hidden = false;
+    if (p.role !== 'student') $('[data-tab="review"]').hidden = false;
+
+    const params = new URLSearchParams(location.search);
+    tab = params.get('tab') ?? 'all';
+    document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-pressed', String((x as HTMLElement).dataset['tab'] === tab)));
+
+    const { data, error } = await supabase()
+      .from('articles')
+      .select('id, author_id, author_name, title, summary, body, category, status, review_note, published_at, created_at, updated_at, article_likes(count)')
+      .order('published_at', { ascending: false, nullsFirst: false })
+      .order('updated_at', { ascending: false });
+    if (error) {
+      $('[data-list]').innerHTML = `<div class="sm:col-span-3">${empty(`Не удалось загрузить статьи: ${esc(error.message)}`)}</div>`;
+      return;
+    }
+    all = (data as Article[] | null) ?? [];
+    render();
+
+    $('[data-tabs]').addEventListener('click', (e) => {
+      const b = (e.target as Element).closest<HTMLElement>('[data-tab]');
+      if (!b) return;
+      tab = b.dataset['tab'] ?? 'all';
+      document.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      history.replaceState(null, '', tab === 'all' ? '/articles' : `/articles?tab=${tab}`);
+      render();
+    });
+    $('[data-cats]').addEventListener('click', (e) => {
+      const b = (e.target as Element).closest<HTMLElement>('[data-cat]');
+      if (!b) return;
+      cat = b.dataset['cat'] ?? '';
+      document.querySelectorAll('[data-cat]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      render();
+    });
+    let t = 0;
+    $<HTMLInputElement>('[data-search]').addEventListener('input', (e) => {
+      clearTimeout(t);
+      t = window.setTimeout(() => { query = (e.target as HTMLInputElement).value.trim(); render(); }, 150);
+    });
+  }
+
+  void init();
+</script>

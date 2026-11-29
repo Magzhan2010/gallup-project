@@ -21,8 +21,8 @@ export const EXTERNAL_TESTS = {
 
 export const NAV = [
   { href: '/tests', label: 'Тесты' },
-  { href: '/#modules', label: 'Возможности' },
+  { href: '/articles', label: 'Статьи' },
+  { href: '/opportunities', label: 'Возможности' },
   { href: '/#talents', label: '34 таланта' },
-  { href: '/#how', label: 'Как это работает' },
-  { href: '/#audience', label: 'Для кого' },
+  { href: '/#modules', label: 'Платформа' },
 ] as const;

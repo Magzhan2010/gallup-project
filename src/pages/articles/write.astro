@@ -1,0 +1,194 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { ARTICLE_CATEGORY } from '@/lib/opportunities';
+
+const cats = Object.entries(ARTICLE_CATEGORY);
+const tools = [
+  ['bold', 'B', 'Жирный'], ['italic', 'I', 'Курсив'], ['h2', 'H', 'Заголовок'], ['ul', '•', 'Список'],
+  ['ol', '1.', 'Нумерованный список'], ['quote', '❝', 'Цитата'], ['link', '🔗', 'Ссылка'],
+];
+---
+
+<BaseLayout title="Новая статья">
+  <div class="container space-y-6 py-8 sm:py-10">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <a href="/articles" class="text-sm font-semibold text-muted hover:text-ink">← Все статьи</a>
+        <h1 class="mt-2 text-3xl font-bold" data-heading>Новая статья</h1>
+        <p class="mt-1 text-sm text-muted" data-hint>Статьи учеников публикуются после проверки учителем.</p>
+      </div>
+      <p class="text-sm text-muted" data-saved></p>
+    </div>
+
+    <form class="grid gap-6 lg:grid-cols-2" data-form novalidate>
+      <div class="space-y-4">
+        <label class="block"><span class="text-sm font-semibold">Заголовок *</span>
+          <input name="title" maxlength="160" required class="field mt-2 text-lg font-semibold" placeholder="Как я готовился к олимпиаде по информатике" /></label>
+        <div class="grid gap-4 sm:grid-cols-[1fr_200px]">
+          <label class="block"><span class="text-sm font-semibold">Короткое описание</span>
+            <input name="summary" maxlength="300" class="field mt-2" placeholder="Одно-два предложения: о чём статья и кому полезна" /></label>
+          <label class="block"><span class="text-sm font-semibold">Тема</span>
+            <select name="category" class="field mt-2">{cats.map(([k, c]) => <option value={k}>{c.emoji} {c.label}</option>)}</select></label>
+        </div>
+        <div>
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-semibold">Текст *</span>
+            <span class="text-xs text-muted" data-stats></span>
+          </div>
+          <div class="mt-2 overflow-hidden rounded-xl border border-line bg-white focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/15">
+            <div class="flex flex-wrap gap-1 border-b border-line bg-paper px-2 py-1.5" data-tools>
+              {tools.map(([k, l, t]) => (
+                <button type="button" class="grid h-8 min-w-8 place-items-center rounded-lg px-2 text-sm font-bold text-muted hover:bg-white hover:text-ink" data-tool={k} title={t} aria-label={t}>{l}</button>
+              ))}
+            </div>
+            <textarea name="body" rows="22" maxlength="40000" class="block w-full resize-y px-4 py-3 font-mono text-[14px] leading-relaxed outline-none"
+              placeholder={'## С чего всё началось\n\nРасскажи историю. Используй **жирный**, *курсив*, списки:\n\n- первый шаг\n- второй шаг\n\n> Главный вывод — в цитату.'}></textarea>
+          </div>
+          <p class="mt-2 text-xs text-muted">Поддерживается Markdown: ## заголовок, **жирный**, *курсив*, - список, 1. список, &gt; цитата, [текст](https://ссылка).</p>
+        </div>
+        <p class="rounded-xl bg-infl-soft px-4 py-3 text-sm text-bad" data-error hidden></p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="btn btn-ghost" data-draft>Сохранить черновик</button>
+          <button type="submit" class="btn btn-primary btn-shine" data-submit>Отправить на модерацию</button>
+        </div>
+      </div>
+
+      <div class="lg:sticky lg:top-[calc(var(--header-h)+1rem)] lg:self-start">
+        <p class="text-sm font-semibold">Предпросмотр</p>
+        <div class="card mt-2 max-h-[75vh] overflow-y-auto p-6 sm:p-8">
+          <h2 class="font-display text-2xl font-bold" data-p-title>Заголовок статьи</h2>
+          <p class="mt-2 text-muted" data-p-summary></p>
+          <div class="article-body mt-6" data-p-body><p class="text-muted">Начни писать — текст появится здесь.</p></div>
+        </div>
+      </div>
+    </form>
+  </div>
+</BaseLayout>
+
+<script>
+  import { requireProfile, supabase, type Article, type Profile } from '@/lib/supabase';
+  import { readingMinutes, renderMarkdown } from '@/lib/markdown';
+
+  const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
+  const form = $<HTMLFormElement>('[data-form]');
+  const field = <T extends HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(n: string) => form.elements.namedItem(n) as T;
+  const body = field<HTMLTextAreaElement>('body');
+  const id = new URLSearchParams(location.search).get('id');
+  const DRAFT_KEY = 'dls-article-draft';
+  let me: Profile;
+  let current: Article | null = null;
+
+  function preview() {
+    $('[data-p-title]').textContent = field('title').value || 'Заголовок статьи';
+    $('[data-p-summary]').textContent = field('summary').value;
+    $('[data-p-body]').innerHTML = body.value.trim() ? renderMarkdown(body.value) : '<p class="text-muted">Начни писать — текст появится здесь.</p>';
+    const words = body.value.trim() ? body.value.trim().split(/\s+/).length : 0;
+    $('[data-stats]').textContent = `${words} слов · ${readingMinutes(body.value)} мин чтения`;
+    if (!id) {
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({ title: field('title').value, summary: field('summary').value, category: field('category').value, body: body.value }));
+      } catch { /* storage unavailable */ }
+    }
+  }
+
+  function wrap(before: string, after = before, placeholder = 'текст') {
+    const { selectionStart: s, selectionEnd: e, value } = body;
+    const sel = value.slice(s, e) || placeholder;
+    body.setRangeText(before + sel + after, s, e, 'end');
+    body.focus();
+    body.setSelectionRange(s + before.length, s + before.length + sel.length);
+  }
+
+  function prefixLines(prefix: (i: number) => string) {
+    const { selectionStart: s, selectionEnd: e, value } = body;
+    const start = value.lastIndexOf('\n', s - 1) + 1;
+    const block = value.slice(start, e) || 'пункт';
+    body.setRangeText(block.split('\n').map((l, i) => prefix(i) + l).join('\n'), start, Math.max(e, start), 'end');
+    body.focus();
+  }
+
+  const TOOLS: Record<string, () => void> = {
+    bold: () => wrap('**'),
+    italic: () => wrap('*'),
+    h2: () => prefixLines(() => '## '),
+    ul: () => prefixLines(() => '- '),
+    ol: () => prefixLines((i) => `${i + 1}. `),
+    quote: () => prefixLines(() => '> '),
+    link: () => {
+      const url = prompt('Ссылка (https://…)');
+      if (url && /^https?:\/\//.test(url)) wrap('[', `](${url})`, 'текст ссылки');
+    },
+  };
+
+  async function save(intent: 'draft' | 'submit') {
+    const err = (m: string) => { $('[data-error]').textContent = m; $('[data-error]').hidden = false; };
+    $('[data-error]').hidden = true;
+    const title = field('title').value.trim();
+    if (title.length < 3) return err('Заголовок — минимум 3 символа.');
+    if (intent === 'submit' && body.value.trim().length < 200) return err('Текст слишком короткий — напиши хотя бы пару абзацев (от 200 символов).');
+
+    const staff = me.role !== 'student';
+    const status = intent === 'draft' ? 'draft' : staff ? 'published' : 'pending';
+    const row = { title, summary: field('summary').value.trim(), category: field('category').value, body: body.value, status };
+    const buttons = form.querySelectorAll<HTMLButtonElement>('button');
+    buttons.forEach((b) => (b.disabled = true));
+    const res = current
+      ? await supabase().from('articles').update(row).eq('id', current.id).select('id').single()
+      : await supabase().from('articles').insert({ ...row, author_name: me.full_name || 'Ученик DLS' }).select('id').single();
+    buttons.forEach((b) => (b.disabled = false));
+    if (res.error) return err(`Не удалось сохранить: ${res.error.message}`);
+    try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+    const newId = (res.data as { id: string }).id;
+    if (intent === 'draft') {
+      $('[data-saved]').textContent = `Черновик сохранён в ${new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`;
+      if (!current) location.replace(`/articles/write?id=${newId}`);
+      return;
+    }
+    location.href = `/articles/read?id=${newId}`;
+  }
+
+  async function init() {
+    const p = await requireProfile();
+    if (!p) return;
+    me = p;
+    if (me.role !== 'student') {
+      $('[data-submit]').textContent = 'Опубликовать';
+      $('[data-hint]').textContent = 'Как учитель ты публикуешь сразу, без модерации.';
+    }
+
+    if (id) {
+      const { data } = await supabase().from('articles').select('*').eq('id', id).maybeSingle();
+      if (!data) { location.replace('/articles/write'); return; }
+      current = data as Article;
+      $('[data-heading]').textContent = 'Редактирование';
+      if (current.status === 'published' && me.role === 'student') $('[data-hint]').textContent = 'После правок статья снова уйдёт на проверку.';
+      field('title').value = current.title;
+      field('summary').value = current.summary;
+      field('category').value = current.category;
+      body.value = current.body;
+    } else {
+      try {
+        const d = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? 'null') as Record<string, string> | null;
+        if (d) {
+          for (const k of ['title', 'summary', 'category', 'body']) if (d[k]) field(k).value = d[k]!;
+          $('[data-saved]').textContent = 'Восстановлен несохранённый текст';
+        }
+      } catch { /* ignore */ }
+    }
+    preview();
+
+    form.addEventListener('input', preview);
+    $('[data-tools]').addEventListener('click', (e) => {
+      const b = (e.target as Element).closest<HTMLElement>('[data-tool]');
+      if (b) { TOOLS[b.dataset['tool'] ?? '']?.(); preview(); }
+    });
+    body.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); TOOLS['bold']!(); preview(); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'i') { e.preventDefault(); TOOLS['italic']!(); preview(); }
+    });
+    $('[data-draft]').addEventListener('click', () => void save('draft'));
+    form.addEventListener('submit', (e) => { e.preventDefault(); void save('submit'); });
+  }
+
+  void init();
+</script>

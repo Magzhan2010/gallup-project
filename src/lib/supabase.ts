@@ -88,6 +88,44 @@ export interface MentorNote {
   created_at: string;
 }
 
+export interface Article {
+  id: string;
+  author_id: string | null;
+  author_name: string;
+  title: string;
+  summary: string;
+  body: string;
+  category: import('./opportunities.ts').ArticleCategory;
+  status: 'draft' | 'pending' | 'published' | 'rejected';
+  review_note: string | null;
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+  article_likes?: { count: number }[];
+}
+
+export interface Opportunity {
+  id: string;
+  title: string;
+  kind: import('./opportunities.ts').OpportunityKind;
+  org: string | null;
+  url: string | null;
+  deadline: string | null;
+  starts_on: string | null;
+  format: 'online' | 'offline' | 'hybrid';
+  location: string | null;
+  grades: string | null;
+  fields: string[];
+  description: string | null;
+  created_at: string;
+}
+
+export interface OpportunitySave {
+  opportunity_id: string;
+  user_id: string;
+  status: 'saved' | 'applied' | 'done';
+}
+
 export interface GallupReportRow {
   email: string;
   top5: string[] | null;
