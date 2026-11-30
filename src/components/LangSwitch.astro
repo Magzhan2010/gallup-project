@@ -1,0 +1,20 @@
+---
+// RU / KZ / EN switch for talent descriptions. The choice is remembered.
+import { LANGS } from '@/data/talents/short';
+interface Props { dark?: boolean; class?: string }
+const { dark = false, class: cls = '' } = Astro.props;
+---
+
+<div class:list={['lang-switch', dark && 'on-dark', cls]} role="group" aria-label="Язык описаний">
+  {LANGS.map((l) => <button type="button" data-set-l={l.id} title={l.label} aria-label={l.label}>{l.short}</button>)}
+</div>
+
+<script>
+  document.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('[data-set-l]');
+    if (!b) return;
+    const l = b.dataset['setL'] ?? 'ru';
+    document.documentElement.dataset['tl'] = l;
+    try { localStorage.setItem('dls-lang', l); } catch { /* storage unavailable */ }
+  });
+</script>

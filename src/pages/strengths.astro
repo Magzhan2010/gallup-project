@@ -1,4 +1,5 @@
 ---
+import LangSwitch from '@/components/LangSwitch.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Icon from '@/components/Icon.astro';
 import { DOMAINS, THEMES, themesOf } from '@/lib/strengths/themes';
@@ -138,29 +139,32 @@ const scale = [
   <!-- ================= RESULTS ================= -->
   <section data-screen="results" class="pb-20" hidden>
     <div class="border-b border-line bg-white">
-      <div class="container grid gap-10 py-12 lg:grid-cols-[1fr_auto] lg:items-center">
+      <div class="container py-12">
         <div>
           <p class="eyebrow" data-results-eyebrow>Результат</p>
           <h1 class="mt-3 text-4xl font-bold sm:text-5xl" data-results-title>Твои сильные стороны</h1>
           <p class="lead mt-4 max-w-xl">
-            Каждая колонка — один домен, таланты в ней идут от сильного к слабому. Чем ярче клетка, тем выше талант. Пять самых сильных пронумерованы.
+            Все 34 таланта в четырёх доменах, как в отчёте Gallup. Число в клетке — место таланта, десять самых сильных выделены цветом. Нажми на талант, чтобы прочитать описание на русском, казахском или английском.
           </p>
           <p class="mt-3 text-sm text-muted" data-answered-note></p>
           <div class="mt-5" data-save-status role="status"></div>
         </div>
-        <div class="grid grid-cols-4 gap-1.5 sm:gap-2" data-mosaic aria-label="Мозаика талантов по доменам"></div>
       </div>
     </div>
 
     <div class="container mt-14">
-      <h2 class="text-2xl font-semibold">Топ-5</h2>
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <h2 class="text-2xl font-semibold">Твои 34 таланта</h2>
+        <LangSwitch />
+      </div>
+      <div class="mt-6" data-grid></div>
+
+      <h2 class="mt-16 text-2xl font-semibold">Топ-5</h2>
       <ol class="mt-6 grid gap-3 md:grid-cols-2 lg:grid-cols-5" data-top5></ol>
 
       <h2 class="mt-16 text-2xl font-semibold">Домены</h2>
       <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-domains></div>
 
-      <h2 class="mt-16 text-2xl font-semibold">Все 34 таланта по порядку</h2>
-      <ol class="mt-6 grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3" data-ladder></ol>
 
       <!-- Compare with an official report -->
       <div class="card mt-16 p-6 sm:p-8" data-compare data-own-only>
@@ -233,14 +237,6 @@ const scale = [
   [data-scale] [data-val]:hover > span > span { transform: scale(1.15); }
   [data-scale] [data-val][aria-checked='true'] > span > span { transform: scale(1.1); }
   @media (prefers-reduced-motion: reduce) { .q-anim .side-card, .pop-in { animation: none; } }
-  .tile { @apply relative flex h-7 min-w-0 items-center gap-1 overflow-hidden rounded-md px-2 text-[10px] font-semibold text-white sm:h-8 sm:w-36 sm:text-[11px]; }
-  .tile::before { content: ''; @apply absolute inset-0; background: var(--dc); opacity: var(--o, 1); }
-  .tile > * { @apply relative truncate; }
-  .tile[data-light] { @apply text-ink; }
-  .tile[data-top] { @apply ring-2 ring-ink ring-offset-1; }
-  .tile b { @apply ml-auto shrink-0 rounded bg-ink px-1 text-[10px] text-white; }
-  .reveal .tile { animation: tile-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--delay, 0s); }
-  @keyframes tile-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 </style>
 
 <script>

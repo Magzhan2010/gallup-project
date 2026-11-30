@@ -3,7 +3,8 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import Icon, { type IconName } from '@/components/Icon.astro';
 import ProductPreview from '@/components/landing/ProductPreview.astro';
 import TalentMarquee from '@/components/landing/TalentMarquee.astro';
-import TalentExplorer from '@/components/landing/TalentExplorer.astro';
+import LangSwitch from '@/components/LangSwitch.astro';
+import { talentGridHtml } from '@/lib/talent-grid';
 import { SITE } from '@/config/site';
 
 interface Module {
@@ -246,14 +247,18 @@ const stats = [
   <!-- ============ TALENTS ============ -->
   <section id="talents" class="section bg-white">
     <div class="container">
-      <div class="max-w-2xl" data-reveal>
-        <p class="eyebrow">34 таланта</p>
-        <h2 class="section-title mt-3">У каждого свой набор сильных сторон</h2>
-        <p class="lead mt-4">Таланты делятся на четыре домена. Выбери домен, чтобы увидеть, какие таланты в него входят.</p>
+      <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between" data-reveal>
+        <div class="max-w-2xl">
+          <p class="eyebrow">34 таланта</p>
+          <h2 class="section-title mt-3">У каждого свой набор сильных сторон</h2>
+          <p class="lead mt-4">Четыре домена и 34 таланта — как в отчёте Gallup. Нажми на любой талант: подробное описание, проявления и идеи для развития на русском, казахском и английском.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <LangSwitch />
+          <a href="/talents" class="btn btn-dark">Энциклопедия талантов →</a>
+        </div>
       </div>
-      <div class="mt-10" data-reveal>
-        <TalentExplorer />
-      </div>
+      <div class="mt-10" data-reveal set:html={talentGridHtml({ labels: true })} />
     </div>
   </section>
 

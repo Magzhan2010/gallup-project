@@ -19,10 +19,87 @@ export const EXTERNAL_TESTS = {
   gardner: { url: 'https://www.idrlabs.com/ru/multiple-intelligences/test.php', label: 'IDRlabs' },
 } as const;
 
+export interface NavItem {
+  href: string;
+  label: string;
+  desc: string;
+  icon: string;
+  /** Only for admins */
+  admin?: boolean;
+}
+
+export interface NavGroup {
+  id: 'discover' | 'grow' | 'me' | 'staff';
+  label: string;
+  /** Who sees the group: everyone, or only teachers and admins */
+  audience: 'all' | 'staff';
+  intro: string;
+  items: NavItem[];
+  feature?: { title: string; text: string; href: string; cta: string };
+}
+
+/** The whole site map. Header mega-menu, mobile menu and footer read it. */
+export const NAV_GROUPS: NavGroup[] = [
+  {
+    id: 'discover',
+    label: 'Тесты и таланты',
+    audience: 'all',
+    intro: 'Узнай свои сильные стороны, тип личности и типы интеллекта.',
+    items: [
+      { href: '/strengths', label: 'Тест сильных сторон', desc: '200 пар утверждений, результат сразу', icon: '🧭' },
+      { href: '/talents', label: '34 таланта', desc: 'Энциклопедия на русском, казахском и английском', icon: '🧩' },
+      { href: '/tests', label: 'Все тесты', desc: 'Gallup, MBTI и Gardner: что измеряют и зачем', icon: '📋' },
+      { href: '/tests/mbti', label: 'MBTI', desc: '16 типов личности и как их читать', icon: '🔤' },
+      { href: '/tests/gardner', label: 'Тест Гарднера', desc: '9 типов интеллекта и стиль учёбы', icon: '🧠' },
+      { href: '/tests/gallup', label: 'Официальный Gallup', desc: 'Как загрузить свой отчёт CliftonStrengths', icon: '📄' },
+    ],
+    feature: { title: '34 таланта на трёх языках', text: 'Сетка как в отчёте Gallup и подробное описание каждого таланта.', href: '/talents', cta: 'Открыть энциклопедию' },
+  },
+  {
+    id: 'grow',
+    label: 'Развитие',
+    audience: 'all',
+    intro: 'Возможности, знания и карьерный путь.',
+    items: [
+      { href: '/opportunities', label: 'Возможности', desc: 'Олимпиады, летние школы, стажировки', icon: '🏆' },
+      { href: '/articles', label: 'Статьи', desc: 'База знаний и опыт учеников', icon: '📰' },
+      { href: '/me/career', label: 'Карьерная карта', desc: '14 направлений по твоему профилю', icon: '🗺️' },
+      { href: '/me/admissions', label: 'Поступление', desc: 'Вузы, дедлайны и чек-листы заявки', icon: '🎓' },
+    ],
+    feature: { title: 'Подходит именно тебе', text: 'Возможности отмечаются по твоей карьерной карте и классу.', href: '/opportunities', cta: 'Смотреть возможности' },
+  },
+  {
+    id: 'me',
+    label: 'Мой кабинет',
+    audience: 'all',
+    intro: 'Всё о твоём развитии в одном месте.',
+    items: [
+      { href: '/me', label: 'Профиль', desc: 'Таланты, показатели DLS, цели и заметки', icon: '👤' },
+      { href: '/me/portfolio', label: 'Портфолио', desc: 'Достижения с файлами и подтверждением', icon: '📁' },
+      { href: '/me/goals', label: 'Цели', desc: 'Доска целей с шагами', icon: '🎯' },
+      { href: '/me/report', label: 'Отчёт для родителей', desc: 'Одна страница для печати или PDF', icon: '🖨️' },
+      { href: '/articles/write', label: 'Написать статью', desc: 'Поделись опытом с другими', icon: '✍️' },
+    ],
+  },
+  {
+    id: 'staff',
+    label: 'Учителю',
+    audience: 'staff',
+    intro: 'Инструменты для учителей и career developer.',
+    items: [
+      { href: '/admin', label: 'Ученики', desc: 'Список, профили, синхронизация с DLS', icon: '👥' },
+      { href: '/admin/teams', label: 'Команды', desc: 'Сбалансированные группы по талантам', icon: '🤝' },
+      { href: '/admin/analytics', label: 'Аналитика', desc: 'Таланты, MBTI и Gardner по школе', icon: '📊' },
+      { href: '/articles?tab=review', label: 'Модерация статей', desc: 'Проверка и публикация', icon: '✅' },
+      { href: '/admin/import', label: 'Импорт данных', desc: 'MBTI и Gardner из таблиц', icon: '⬆️', admin: true },
+    ],
+  },
+];
+
+/** Short links (kept for places that need a flat list). */
 export const NAV = [
+  { href: '/talents', label: '34 таланта' },
   { href: '/tests', label: 'Тесты' },
-  { href: '/articles', label: 'Статьи' },
   { href: '/opportunities', label: 'Возможности' },
-  { href: '/#talents', label: '34 таланта' },
-  { href: '/#modules', label: 'Платформа' },
+  { href: '/articles', label: 'Статьи' },
 ] as const;

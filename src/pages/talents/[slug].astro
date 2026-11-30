@@ -1,0 +1,172 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import LangSwitch from '@/components/LangSwitch.astro';
+import { THEMES, getDomain, themesOf, type Theme } from '@/lib/strengths/themes';
+import { DOMAIN_TEXT, LANGS, TALENT_SHORT, TALENT_UI, talentSlug, type Lang } from '@/data/talents/short';
+import type { TalentLong } from '@/data/talents/types';
+import { EN } from '@/data/talents/en';
+import { RU } from '@/data/talents/ru';
+import { KK } from '@/data/talents/kk';
+
+export function getStaticPaths() {
+  return THEMES.map((t) => ({ params: { slug: talentSlug(t.name) }, props: { name: t.name } }));
+}
+
+const { name } = Astro.props as { name: string };
+const theme = THEMES.find((t) => t.name === name) as Theme;
+const domain = getDomain(theme.domain);
+const LONG: Record<Lang, TalentLong> = { ru: RU[name]!, kk: KK[name]!, en: EN[name]! };
+const short = TALENT_SHORT[name]!;
+const ordered = [...THEMES].sort((a, b) => a.name.localeCompare(b.name));
+const idx = ordered.findIndex((t) => t.name === name);
+const prev = ordered[(idx + ordered.length - 1) % ordered.length]!;
+const next = ordered[(idx + 1) % ordered.length]!;
+const siblings = [...themesOf(theme.domain)].sort((a, b) => a.name.localeCompare(b.name));
+---
+
+<BaseLayout title={`${name} — ${short.ru.label}`} description={short.ru.tagline}>
+  <div class={`d-${theme.domain}`}>
+    <section class="relative overflow-hidden text-white" style="background: var(--dc)">
+      <div class="pointer-events-none absolute -right-10 -top-20 select-none font-display text-[260px] font-bold leading-none text-white/10 sm:text-[360px]" aria-hidden="true">{name.slice(0, 2)}</div>
+      <div class="container relative py-14 sm:py-20">
+        <nav class="flex flex-wrap items-center gap-2 text-sm text-white/75" aria-label="Навигация">
+          <a href="/talents" class="hover:text-white">34 таланта</a><span>/</span>
+          <a href={`/talents#${theme.domain}`} class="hover:text-white">{DOMAIN_TEXT[theme.domain].title}</a>
+        </nav>
+        <div class="mt-8 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+          <div class="max-w-3xl">
+            <p class="inline-flex rounded-full bg-white/20 px-3 py-1 text-sm font-semibold backdrop-blur">{domain.name}</p>
+            <h1 class="mt-5 text-5xl font-bold leading-none sm:text-7xl" data-talent={name}>{name}</h1>
+            <p class="mt-4 text-xl font-semibold text-white/90">{LANGS.map((l) => <span data-l={l.id}>{short[l.id].label}</span>)}</p>
+            <p class="mt-4 max-w-2xl text-lg text-white/85">{LANGS.map((l) => <span data-l={l.id}>{short[l.id].tagline}</span>)}</p>
+          </div>
+          <div class="flex flex-col items-start gap-4 lg:items-end">
+            <LangSwitch dark />
+            <div class="rounded-2xl bg-white/15 px-5 py-4 backdrop-blur" data-myrank hidden>
+              <p class="text-xs font-semibold uppercase tracking-wide text-white/75">{LANGS.map((l) => <span data-l={l.id}>{TALENT_UI[l.id].yourRank}</span>)}</p>
+              <p class="font-display text-4xl font-bold" data-myrank-value></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="container grid gap-10 py-12 lg:grid-cols-[minmax(0,1fr)_340px] lg:py-16">
+      <article class="space-y-12">
+        {LANGS.map((l) => {
+          const c = LONG[l.id];
+          const ui = TALENT_UI[l.id];
+          return (
+            <div data-l={l.id} class="space-y-12">
+              <section>
+                <h2 class="text-2xl font-bold sm:text-3xl">{ui.about}</h2>
+                <p class="mt-5 text-lg leading-relaxed text-ink/90">{c.about}</p>
+              </section>
+
+              <section>
+                <h2 class="text-2xl font-bold sm:text-3xl">{ui.shows}</h2>
+                <ul class="mt-5 grid gap-3 sm:grid-cols-3">
+                  {c.shows.map((s) => (
+                    <li class="rounded-2xl p-5 text-[15px] leading-relaxed" style="background: var(--dc-soft)">{s}</li>
+                  ))}
+                </ul>
+              </section>
+
+              <section>
+                <h2 class="text-2xl font-bold sm:text-3xl">{ui.actions}</h2>
+                <ol class="mt-5 grid gap-3 sm:grid-cols-2">
+                  {c.actions.map((s, i) => (
+                    <li class="card flex gap-4 p-5">
+                      <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl font-display font-bold text-white" style="background: var(--dc)">{i + 1}</span>
+                      <span class="text-[15px] leading-relaxed">{s}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+
+              <section class="grid gap-5 md:grid-cols-2">
+                <div class="rounded-2xl border border-line bg-white p-6">
+                  <h2 class="text-xl font-bold">⚠️ {ui.watch}</h2>
+                  <ul class="mt-4 space-y-3 text-[15px] leading-relaxed text-ink/85">
+                    {c.watch.map((s) => <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-warn"></span>{s}</li>)}
+                  </ul>
+                </div>
+                <div class="rounded-2xl p-6 text-white" style="background: var(--dc)">
+                  <h2 class="text-xl font-bold">🤝 {ui.team}</h2>
+                  <p class="mt-4 text-[15px] leading-relaxed text-white/90">{c.team}</p>
+                </div>
+              </section>
+            </div>
+          );
+        })}
+      </article>
+
+      <aside class="space-y-5 lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:self-start">
+        <div class="card overflow-hidden">
+          <div class="px-5 py-4 text-white" style="background: var(--dc)">
+            <p class="text-xs font-semibold uppercase tracking-wide text-white/75">{LANGS.map((l) => <span data-l={l.id}>{TALENT_UI[l.id].domain}</span>)}</p>
+            <p class="text-lg font-bold">{DOMAIN_TEXT[theme.domain].title}</p>
+          </div>
+          <div class="p-5">
+            <p class="text-sm text-muted">{LANGS.map((l) => <span data-l={l.id}>{DOMAIN_TEXT[theme.domain].text[l.id]}</span>)}</p>
+            <p class="mt-5 text-xs font-semibold uppercase tracking-wide text-muted">{LANGS.map((l) => <span data-l={l.id}>{TALENT_UI[l.id].others}</span>)}</p>
+            <ul class="mt-2 space-y-1">
+              {siblings.map((s) => (
+                <li>
+                  <a href={`/talents/${talentSlug(s.name)}`} aria-current={s.name === name ? 'page' : undefined}
+                    class:list={['flex items-center justify-between rounded-lg px-3 py-2 text-sm transition', s.name === name ? 'font-bold text-white' : 'hover:bg-paper']}
+                    style={s.name === name ? 'background: var(--dc)' : undefined}>
+                    <span>{s.name}</span><span class="text-xs opacity-70" data-rank-of={s.name}></span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <a href="/strengths" class="card block p-5 transition hover:shadow-lift">
+          <p class="font-semibold">{LANGS.map((l) => <span data-l={l.id}>{({ ru: 'Пройти тест сильных сторон', kk: 'Күшті жақтар тестін тапсыру', en: 'Take the strengths test' })[l.id]}</span>)} →</p>
+          <p class="mt-1 text-sm text-muted">{LANGS.map((l) => <span data-l={l.id}>{({ ru: 'Узнай, на каком месте этот талант у тебя.', kk: 'Бұл талант сенде нешінші орында екенін біл.', en: 'See where this talent ranks for you.' })[l.id]}</span>)}</p>
+        </a>
+      </aside>
+    </div>
+
+    <nav class="border-t border-line bg-white" aria-label="Другие таланты">
+      <div class="container grid grid-cols-2 gap-4 py-8">
+        <a href={`/talents/${talentSlug(prev.name)}`} class={`d-${prev.domain} group rounded-2xl p-5 transition hover:bg-paper`}>
+          <span class="text-sm text-muted">←</span>
+          <span class="mt-1 block text-lg font-bold" style="color: var(--dc)">{prev.name}</span>
+          <span class="text-sm text-muted">{LANGS.map((l) => <span data-l={l.id}>{TALENT_SHORT[prev.name]?.[l.id].label}</span>)}</span>
+        </a>
+        <a href={`/talents/${talentSlug(next.name)}`} class={`d-${next.domain} group rounded-2xl p-5 text-right transition hover:bg-paper`}>
+          <span class="text-sm text-muted">→</span>
+          <span class="mt-1 block text-lg font-bold" style="color: var(--dc)">{next.name}</span>
+          <span class="text-sm text-muted">{LANGS.map((l) => <span data-l={l.id}>{TALENT_SHORT[next.name]?.[l.id].label}</span>)}</span>
+        </a>
+      </div>
+    </nav>
+  </div>
+</BaseLayout>
+
+<script>
+  import { getProfile } from '@/lib/supabase';
+  import { loadStudent } from '@/lib/student';
+
+  async function showRank() {
+    const p = await getProfile();
+    if (!p?.email) return;
+    const d = await loadStudent(p.email).catch(() => null);
+    if (!d?.ranking.length) return;
+    const rankOf = new Map(d.ranking.map((t, i) => [t, i + 1]));
+    const name = document.querySelector<HTMLElement>('[data-talent]')?.dataset['talent'] ?? '';
+    const r = rankOf.get(name);
+    if (r) {
+      document.querySelector('[data-myrank-value]')!.textContent = `${r} / 34`;
+      document.querySelector<HTMLElement>('[data-myrank]')!.hidden = false;
+    }
+    document.querySelectorAll<HTMLElement>('[data-rank-of]').forEach((el) => {
+      const v = rankOf.get(el.dataset['rankOf'] ?? '');
+      if (v) el.textContent = `#${v}`;
+    });
+  }
+  void showRank();
+</script>

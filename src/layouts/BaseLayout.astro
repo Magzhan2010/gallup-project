@@ -16,10 +16,13 @@ const fullTitle = title ? `${title} — ${SITE.name}` : `${SITE.name} — ${SITE
 ---
 
 <!doctype html>
-<html lang={SITE.locale}>
+<html lang={SITE.locale} data-tl="ru">
   <head>
     <meta charset="utf-8" />
-    <script is:inline>document.documentElement.classList.add('js')</script>
+    <script is:inline>
+      document.documentElement.classList.add('js');
+      try { var l = localStorage.getItem('dls-lang'); if (l === 'kk' || l === 'en' || l === 'ru') document.documentElement.dataset.tl = l; } catch (e) {}
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />

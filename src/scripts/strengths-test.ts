@@ -1,4 +1,6 @@
 // Client controller for /strengths: intro → test → results.
+import { talentGridHtml } from '../lib/talent-grid.ts';
+import { TALENT_SHORT, talentSlug, tri } from '../data/talents/short.ts';
 import bank from '@/data/strengths/questions.json';
 import { calculateScores, countAnswered, overlap, rankThemes, type Answer, type Pair, type RankedTheme } from '@/lib/strengths/scoring.ts';
 import { parseTop5 } from '@/lib/strengths/parse.ts';
@@ -269,23 +271,8 @@ function renderResults() {
   const answered = countAnswered(state.answers);
   $('[data-answered-note]')!.textContent = `Отвечено ${answered} из ${TOTAL} вопросов.`;
 
-  // Mosaic
-  const mosaic = $('[data-mosaic]')!;
-  mosaic.innerHTML = DOMAINS.map((d) => {
-    const tiles = themesOf(d.id)
-      .sort((a, b) => rankOf.get(a.name)! - rankOf.get(b.name)!)
-      .map((t) => {
-        const rank = rankOf.get(t.name)!;
-        const o = 1 - ((rank - 1) / 33) * 0.85;
-        return `<div class="tile" style="--o:${o.toFixed(2)};--delay:${((rank - 1) * 0.03).toFixed(2)}s" title="${t.name} — место ${rank}"
-          ${o < 0.5 ? 'data-light' : ''} ${rank <= 5 ? 'data-top' : ''}><span>${t.name}</span>${rank <= 5 ? `<b>${rank}</b>` : ''}</div>`;
-      })
-      .join('');
-    return `<div class="d-${d.id} flex flex-col gap-1.5 sm:gap-2"><p class="mb-1 truncate text-[10px] font-semibold uppercase tracking-wide" style="color:var(--dc)">${d.name}</p>${tiles}</div>`;
-  }).join('');
-  mosaic.classList.remove('reveal');
-  void mosaic.offsetWidth;
-  mosaic.classList.add('reveal');
+  // Gallup-style grid of all 34 talents
+  $('[data-grid]')!.innerHTML = talentGridHtml({ ranking: ranks.map((r) => r.theme), highlight: 10 });
 
   // Top-5
   $('[data-top5]')!.innerHTML = ranks
@@ -293,6 +280,7 @@ function renderResults() {
     .map((r) => {
       const t = getTheme(r.theme)!;
       const d = getDomain(t.domain);
+      const short = TALENT_SHORT[t.name];
       return `<li class="card pop-in d-${t.domain} relative overflow-hidden p-5" style="--i:${r.rank - 1}">
         <span class="absolute inset-x-0 top-0 h-1" style="background:var(--dc)"></span>
         <div class="flex items-center justify-between">
@@ -300,7 +288,9 @@ function renderResults() {
           <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold" style="background:var(--dc-soft);color:var(--dc)">${esc(d.name)}</span>
         </div>
         <h3 class="mt-4 text-lg font-semibold [overflow-wrap:anywhere] lg:text-base xl:text-lg">${esc(t.name)}</h3>
-        <p class="mt-3 text-sm leading-relaxed text-ink/80">${esc(t.description)}</p>
+        ${short ? `<p class="mt-1 text-xs font-semibold" style="color:var(--dc)">${tri({ ru: short.ru.label, kk: short.kk.label, en: short.en.label }, esc)}</p>
+        <p class="mt-3 text-sm leading-relaxed text-ink/80">${tri({ ru: short.ru.tagline, kk: short.kk.tagline, en: short.en.tagline }, esc)}</p>` : ''}
+        <a class="mt-4 inline-block text-sm font-semibold text-brand hover:underline" href="/talents/${talentSlug(t.name)}">${tri({ ru: 'Подробнее', kk: 'Толығырақ', en: 'Read more' })} →</a>
       </li>`;
     })
     .join('');
@@ -318,18 +308,6 @@ function renderResults() {
       <p class="mt-3 text-sm text-muted">${inTop.length ? inTop.map((t) => esc(t.name)).join(', ') : 'Нет тем в топ-10'}</p>
     </div>`;
   }).join('');
-
-  // Ladder
-  $('[data-ladder]')!.innerHTML = ranks
-    .map((r) => {
-      const t = getTheme(r.theme)!;
-      return `<li class="d-${t.domain} flex items-center gap-3 border-b border-line py-2.5 text-sm ${r.rank <= 5 ? 'font-semibold' : ''}">
-        <span class="w-6 text-right tabular-nums text-muted">${r.rank}</span>
-        <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background:var(--dc)"></span>
-        <span>${esc(t.name)}</span><span class="ml-auto truncate text-xs text-muted">${esc(getDomain(t.domain).name)}</span>
-      </li>`;
-    })
-    .join('');
 
   syncOfficialUI();
 }

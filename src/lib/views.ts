@@ -2,8 +2,10 @@
 // Every value coming from data goes through esc().
 import type { StudentData } from './student.ts';
 import { formatDate, initials, roleLabel, type Application, type DlsStats, type Goal, type MentorNote, type PortfolioItem } from './supabase.ts';
-import { DOMAINS, getDomain, getTheme, themesOf } from './strengths/themes.ts';
+import { DOMAINS, getTheme } from './strengths/themes.ts';
 import { MBTI_AXES, mbtiGroup, rankGardner } from './assessments.ts';
+import { domainCounts, talentGridHtml } from './talent-grid.ts';
+import { TALENT_SHORT, talentSlug, tri } from '../data/talents/short.ts';
 
 export const esc = (s: unknown): string =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
@@ -93,24 +95,29 @@ export function strengthsHtml(d: StudentData, opts: { linkBase?: string } = {}):
   if (!d.ranking.length) return empty('Тест сильных сторон ещё не пройден.', '/strengths', 'Пройти тест');
   const top = d.ranking.slice(0, 5);
   const fromOfficial = !d.attempts.length && d.official?.top5?.length;
-  const rankOf = new Map(d.ranking.map((t, i) => [t, i + 1]));
-  const domains = DOMAINS.map((dm) => {
-    const inTop = themesOf(dm.id).filter((t) => (rankOf.get(t.name) ?? 99) <= 10).length;
-    return `<div class="d-${dm.id}"><div class="flex justify-between text-xs font-semibold"><span style="color:var(--dc)">${dm.name}</span><span class="text-muted">${inTop}</span></div>
-      <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-paper"><div class="bar h-full rounded-full" style="background:var(--dc);--w:${inTop * 10}%"></div></div></div>`;
-  }).join('');
-  return `<div class="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
-    <ol class="grid gap-3 sm:grid-cols-5">${top.map((name, i) => {
+  const counts = domainCounts(d.ranking, Math.min(10, d.ranking.length));
+  const domains = DOMAINS.map((dm) => `<div class="d-${dm.id} flex items-center gap-3 rounded-xl px-3 py-2" style="background:var(--dc-soft)">
+      <span class="font-display text-xl font-bold" style="color:var(--dc)">${counts[dm.id]}</span>
+      <span class="text-xs font-semibold leading-tight">${dm.name}</span></div>`).join('');
+  const source = fromOfficial
+    ? 'По официальному топ-5 Gallup — остальные места появятся после теста на сайте.'
+    : d.attempts[0] ? `Тест на сайте · ${formatDate(d.attempts[0].created_at)}${opts.linkBase !== undefined ? ` · <a class="font-semibold text-brand" href="/strengths?attempt=${d.attempts[0].id}">весь результат</a>` : ''}` : '';
+  return `<div class="space-y-6">
+    <ol class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">${top.map((name, i) => {
       const t = getTheme(name);
       if (!t) return '';
-      return `<li class="card pop-in d-${t.domain} relative overflow-hidden p-4" style="--i:${i}">
+      const sh = TALENT_SHORT[t.name];
+      return `<li class="pop-in d-${t.domain}" style="--i:${i}"><a href="/talents/${talentSlug(t.name)}" class="card relative block h-full overflow-hidden p-4 transition hover:-translate-y-1 hover:shadow-lift">
         <span class="absolute inset-x-0 top-0 h-1" style="background:var(--dc)"></span>
         <span class="font-display text-2xl font-bold" style="color:var(--dc)">${i + 1}</span>
         <p class="mt-2 font-semibold [overflow-wrap:anywhere]">${esc(t.name)}</p>
-        <p class="mt-1 text-[11px] font-semibold" style="color:var(--dc)">${esc(getDomain(t.domain).name)}</p></li>`;
+        ${sh ? `<p class="mt-1 text-[11px] font-semibold" style="color:var(--dc)">${tri({ ru: sh.ru.label, kk: sh.kk.label, en: sh.en.label }, esc)}</p>
+        <p class="mt-2 text-xs leading-relaxed text-muted">${tri({ ru: sh.ru.tagline, kk: sh.kk.tagline, en: sh.en.tagline }, esc)}</p>` : ''}</a></li>`;
     }).join('')}</ol>
-    <div class="card space-y-3 p-5"><p class="text-sm font-semibold">Домены в топ-10</p>${domains}
-      ${fromOfficial ? '<p class="text-xs text-muted">По официальному топ-5 Gallup.</p>' : d.attempts[0] ? `<p class="text-xs text-muted">Тест на сайте · ${formatDate(d.attempts[0].created_at)}${opts.linkBase !== undefined ? ` · <a class="font-semibold text-brand" href="/strengths?attempt=${d.attempts[0].id}">весь результат</a>` : ''}</p>` : ''}
+    ${talentGridHtml({ ranking: d.ranking, highlight: Math.min(10, d.ranking.length) })}
+    <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:w-[640px]">${domains}</div>
+      <p class="text-xs text-muted">${source} Число — сколько талантов домена в топ-10.</p>
     </div></div>`;
 }
 
