@@ -64,13 +64,28 @@ export interface DlsStudent {
 }
 
 export async function fetchDlsStudents(fields: string[]): Promise<DlsStudent[]> {
-  if (!DLS_API_KEY) throw new HttpError(500, 'DLS_API_KEY не задан в настройках Vercel');
+  if (!DLS_API_KEY) throw new HttpError(500, 'DLS_API_KEY не задан в настройках Vercel (Production)');
   const url = `${DLS_API_URL.replace(/\/$/, '')}/students?fields=${fields.join(',')}`;
-  const res = await fetch(url, { headers: { 'X-API-Key': DLS_API_KEY, Accept: 'application/json' } });
-  if (res.status === 401) throw new HttpError(502, 'DLS API отклонил ключ (401)');
-  if (!res.ok) throw new HttpError(502, `DLS API ответил ${res.status}`);
+  let res: Response;
+  try {
+    res = await fetch(url, { headers: { 'X-API-Key': DLS_API_KEY, Accept: 'application/json' }, signal: AbortSignal.timeout(20_000) });
+  } catch (e) {
+    console.error('[dls] request failed', e);
+    throw new HttpError(504, `DLS API не ответил: ${e instanceof Error ? e.message : 'нет соединения'}`);
+  }
+  if (!res.ok) {
+    const body = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null;
+    const code = body?.error?.code ?? '';
+    const detail = body?.error?.message ?? '';
+    console.error('[dls] error', res.status, code, detail);
+    if (res.status === 401) throw new HttpError(502, 'DLS API отклонил ключ (401). Проверь DLS_API_KEY в Vercel и сделай Redeploy.');
+    throw new HttpError(502, `DLS API ответил ${res.status}${code ? ` (${code})` : ''}${detail ? `: ${detail}` : ''}`);
+  }
   const body = (await res.json()) as { data?: DlsStudent[] };
-  return (body.data ?? []).filter((s) => typeof s.email === 'string' && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.email.trim()));
+  const all = body.data ?? [];
+  const valid = all.filter((s) => typeof s.email === 'string' && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.email.trim()));
+  console.log(`[dls] students: ${all.length}, with email: ${valid.length}`);
+  return valid;
 }
 
 export const emailOf = (s: DlsStudent) => s.email.trim().toLowerCase();
@@ -98,7 +113,10 @@ export function dlsStats(s: DlsStudent): Record<string, unknown> | null {
 }
 
 export function errorResponse(e: unknown): Response {
-  if (e instanceof HttpError) return json({ ok: false, error: e.message }, e.status);
+  if (e instanceof HttpError) {
+    console.warn(`[admin] ${e.status} ${e.message}`);
+    return json({ ok: false, error: e.message }, e.status);
+  }
   console.error(e);
   return json({ ok: false, error: 'Внутренняя ошибка сервера' }, 500);
 }

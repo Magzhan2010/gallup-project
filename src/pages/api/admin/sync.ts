@@ -18,6 +18,7 @@ export const POST: APIRoute = async ({ request }) => {
       'overallScore', 'overall', 'academic', 'reading', 'sport', 'leadership', 'careerDev', 'behaviorBreakdown',
     ]);
     const now = new Date().toISOString();
+    if (!students.length) return json({ ok: false, error: 'DLS API вернул 0 учеников с почтой — проверь ключ и доступ к таблице.' }, 502);
 
     const members = students.map((s) => ({
       email: emailOf(s),
@@ -73,6 +74,7 @@ export const POST: APIRoute = async ({ request }) => {
       if (r.error) return json({ ok: false, error: `gallup: ${r.error.message}` }, 500);
     }
 
+    console.log(`[sync] members ${members.length}, mbti ${mbti.length}, gardner ${gardner.length}, gallup ${gallup.length}`);
     return json({ ok: true, students: members.length, mbti: mbti.length, gardner: gardner.length, gallup: gallup.length, at: now });
   } catch (e) {
     return errorResponse(e);
