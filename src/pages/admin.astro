@@ -279,20 +279,12 @@ import { DOMAINS } from '@/lib/strengths/themes';
     $('[data-search]').addEventListener('input', render);
     $('[data-grade]').addEventListener('change', render);
 
-    // Keep the roster fresh: admins sync automatically when the data is missing or older than 12 hours.
+    // No automatic requests to the DLS API: import only on the button.
     if (me.role === 'admin') {
       const last = members.map((m) => m.synced_at).filter(Boolean).sort().pop() ?? null;
-      const stale = !last || Date.now() - new Date(last).getTime() > 12 * 3600 * 1000;
-      if (last) syncStatus('info', `Последнее обновление из базы DLS: ${new Date(last).toLocaleString('ru-RU')}.`);
-      let tried = false;
-      try { tried = sessionStorage.getItem('dls-auto-sync') === '1'; } catch { /* ignore */ }
-      if (stale && !tried) {
-        try { sessionStorage.setItem('dls-auto-sync', '1'); } catch { /* ignore */ }
-        syncStatus('info', last ? 'Данные старше 12 часов — обновляю из базы DLS автоматически…' : 'Ученики ещё не загружены из базы DLS — загружаю автоматически…');
-        void sync();
-      } else if (!last) {
-        syncStatus('bad', 'Ученики из базы DLS ещё не загружены. Нажми «Обновить из базы DLS».');
-      }
+      syncStatus(last ? 'info' : 'bad', last
+        ? `Последний импорт из базы DLS: ${new Date(last).toLocaleString('ru-RU')}. Чтобы обновить данные, нажми «Обновить из базы DLS».`
+        : 'Ученики из базы DLS ещё не загружены. Нажми «Обновить из базы DLS».');
     }
   }
 

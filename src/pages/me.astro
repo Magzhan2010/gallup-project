@@ -58,7 +58,7 @@ import Cabinet from '@/components/Cabinet.astro';
 <script>
   import { requireProfile, signedUrls, supabase, type Opportunity } from '@/lib/supabase';
   import { loadStudent, personFromStudent } from '@/lib/student';
-  import { applyLive, fetchLive, liveLabel } from '@/lib/live';
+  import { syncedLabel } from '@/lib/live';
   import { OPP_KIND, opportunityFit } from '@/lib/opportunities';
   import { animateIn, daysLeft, esc } from '@/lib/views';
   import {
@@ -72,8 +72,7 @@ import Cabinet from '@/components/Cabinet.astro';
   async function init() {
     const profile = await requireProfile();
     if (!profile?.email) return;
-    const [d, live] = await Promise.all([loadStudent(profile.email), fetchLive(profile.email)]);
-    applyLive(d, live);
+    const d = await loadStudent(profile.email);
 
     const person = personFromStudent(d);
     set('[data-person]', personCardHtml(person, { completeness: d.completeness, top: d.ranking }));
@@ -81,7 +80,7 @@ import Cabinet from '@/components/Cabinet.astro';
     if (extra) { extra.innerHTML = badgesStrip(d); extra.hidden = false; }
 
     set('[data-greeting]', `Привет, ${esc(person.name.split(' ')[0] ?? person.name)}!`);
-    set('[data-live]', `<span class="h-2 w-2 rounded-full ${live && live.source !== 'none' ? 'bg-ok' : 'bg-warn'}"></span>${esc(liveLabel(live, d.member?.synced_at))}`);
+    set('[data-live]', `<span class="h-2 w-2 rounded-full ${d.member?.synced_at ? 'bg-ok' : 'bg-warn'}"></span>${esc(syncedLabel(d.member?.synced_at))}`);
 
     set('[data-kpi]', kpiHtml(d.member?.dls_stats));
     set('[data-talents]', panel('Сильные стороны', talentsBody(d), { icon: '🧩', link: { href: '/talents', label: 'Все таланты' }, cls: 'h-full' }));

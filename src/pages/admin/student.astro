@@ -62,7 +62,7 @@ import Cabinet from '@/components/Cabinet.astro';
 <script>
   import { requireProfile, signedUrls, supabase } from '@/lib/supabase';
   import { loadStudent, personFromStudent, type StudentData } from '@/lib/student';
-  import { applyLive, fetchLive, liveLabel } from '@/lib/live';
+  import { syncedLabel } from '@/lib/live';
   import { animateIn, esc, officialHtml } from '@/lib/views';
   import {
     appsBody, badgesStrip, careerBody, dlsDetailsBody, gardnerBody, goalsBody, kpiHtml, mbtiBody, muted, notesBody, panel,
@@ -91,11 +91,7 @@ import Cabinet from '@/components/Cabinet.astro';
   }
 
   async function reload() {
-    const live = d.member?.dls_stats;
-    const photo = d.photoUrl;
     d = await loadStudent(d.email);
-    if (d.member && live) d.member.dls_stats = live;
-    if (photo) d.photoUrl = photo;
     set('[data-notes]', notesBody(d.notes, { myId }));
     renderSide();
     await renderPortfolio();
@@ -110,17 +106,15 @@ import Cabinet from '@/components/Cabinet.astro';
     if (!email) { location.replace('/admin'); return; }
     document.querySelector<HTMLAnchorElement>('[data-report-link]')!.href = `/me/report?email=${encodeURIComponent(email)}`;
 
-    const [data, live] = await Promise.all([loadStudent(email), fetchLive(email)]);
-    d = data;
+    d = await loadStudent(email);
     if (!d.member && !d.profile) {
       set('[data-loading]', muted('Ученик не найден или нет доступа.', '/admin', 'К списку'));
       return;
     }
-    applyLive(d, live);
     const name = d.member?.full_name ?? d.profile?.full_name ?? email;
     document.title = `${name} — DLS Compass`;
     set('[data-title]', esc(name));
-    set('[data-live]', `<span class="h-2 w-2 rounded-full ${live && live.source !== 'none' ? 'bg-ok' : 'bg-warn'}"></span>${esc(liveLabel(live, d.member?.synced_at))}`);
+    set('[data-live]', `<span class="h-2 w-2 rounded-full ${d.member?.synced_at ? 'bg-ok' : 'bg-warn'}"></span>${esc(syncedLabel(d.member?.synced_at))}`);
 
     renderSide();
     set('[data-kpi]', kpiHtml(d.member?.dls_stats));
