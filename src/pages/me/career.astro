@@ -1,11 +1,10 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import ProfileNav from '@/components/ProfileNav.astro';
+import Cabinet from '@/components/Cabinet.astro';
 ---
 
 <BaseLayout title="Карьерная карта">
-  <div class="container space-y-8 py-8 sm:py-10">
-    <ProfileNav />
+  <Cabinet>
 
     <div class="relative overflow-hidden rounded-3xl bg-ink-800 p-7 text-white sm:p-10">
       <div class="blob -right-16 -top-24 h-80 w-80 bg-brand/40"></div>
@@ -26,7 +25,7 @@ import ProfileNav from '@/components/ProfileNav.astro';
       <h2 class="text-2xl font-semibold">Все направления</h2>
       <div class="card divide-y divide-line" data-all></div>
     </section>
-  </div>
+  </Cabinet>
 </BaseLayout>
 
 <script>

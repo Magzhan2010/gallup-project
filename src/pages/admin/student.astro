@@ -1,75 +1,103 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import Icon from '@/components/Icon.astro';
+import Cabinet from '@/components/Cabinet.astro';
 ---
 
 <BaseLayout title="Профиль ученика">
-  <div class="container space-y-10 py-8 sm:py-10">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <a href="/admin" class="inline-flex items-center gap-1.5 text-sm font-semibold text-muted transition hover:text-ink"><Icon name="arrowLeft" size={16} /> К списку учеников</a>
-      <a href="#" class="btn btn-ghost px-4 py-2 text-sm" data-report-link><Icon name="download" size={16} /> Отчёт для родителей</a>
+  <Cabinet mode="staff" selfLoad={false}>
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="eyebrow">Профиль ученика</p>
+        <h1 class="mt-1 text-2xl font-bold sm:text-3xl" data-title>Загружаем…</h1>
+      </div>
+      <p class="inline-flex items-center gap-2 self-start rounded-full border border-line bg-white px-3 py-1.5 text-xs font-medium text-muted sm:self-auto" data-live>
+        <span class="h-2 w-2 animate-pulse rounded-full bg-line"></span> Данные DLS…
+      </p>
     </div>
 
-    <div class="animate-pulse space-y-4" data-loading><div class="h-40 rounded-2xl bg-line/60"></div><div class="h-48 rounded-2xl bg-line/60"></div></div>
+    <div class="animate-pulse space-y-5" data-loading>
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">{Array.from({ length: 7 }).map(() => <div class="h-24 rounded-2xl bg-line/60"></div>)}</div>
+      <div class="h-72 rounded-2xl bg-line/60"></div>
+    </div>
 
-    <div class="space-y-12" data-content hidden>
-      <div data-header></div>
+    <div class="space-y-5 lg:space-y-6" data-content hidden>
+      <div id="kpi" class="scroll-mt-28" data-kpi></div>
 
-      <section class="space-y-5">
-        <h2 class="text-2xl font-semibold">Заметки и встречи</h2>
-        <form class="card grid gap-3 p-5 sm:grid-cols-[180px_1fr_auto] sm:items-start" data-note-form>
-          <select name="kind" class="field"><option value="meeting">🤝 Встреча</option><option value="note">📝 Заметка</option><option value="recommendation">💡 Рекомендация</option></select>
-          <textarea name="body" rows="2" maxlength="4000" class="field" placeholder="Что обсудили, договорённости, рекомендации… Ученик увидит эту запись в кабинете." required></textarea>
+      <section id="notes" class="card scroll-mt-28 p-5 sm:p-6">
+        <h2 class="mb-4 flex items-center gap-2 text-[17px] font-semibold"><span aria-hidden="true">🤝</span>Заметки и встречи</h2>
+        <form class="grid gap-3 sm:grid-cols-[170px_1fr_auto] sm:items-start" data-note-form>
+          <select name="kind" class="field" aria-label="Тип записи"><option value="meeting">🤝 Встреча</option><option value="note">📝 Заметка</option><option value="recommendation">💡 Рекомендация</option></select>
+          <textarea name="body" rows="2" maxlength="4000" class="field" placeholder="Что обсудили, договорённости, рекомендации… Ученик увидит запись в кабинете." aria-label="Текст записи" required></textarea>
           <button type="submit" class="btn btn-primary">Добавить</button>
         </form>
-        <div data-notes></div>
+        <div class="mt-4" data-notes></div>
       </section>
 
-      <section data-badges></section>
-      <section class="space-y-5"><h2 class="text-2xl font-semibold">Сильные стороны</h2><div data-strengths></div></section>
-      <section class="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
-        <div class="space-y-5"><h2 class="text-2xl font-semibold">MBTI</h2><div data-mbti></div></div>
-        <div class="space-y-5"><h2 class="text-2xl font-semibold">Gardner</h2><div data-gardner></div></div>
-      </section>
-      <section class="space-y-5"><h2 class="text-2xl font-semibold">Показатели DLS</h2><div data-dls></div></section>
-      <section class="space-y-5"><h2 class="text-2xl font-semibold">Карьерная карта</h2><div data-career></div></section>
-      <section class="space-y-5"><h2 class="text-2xl font-semibold">Портфолио</h2><div data-portfolio></div></section>
-      <section class="grid gap-6 lg:grid-cols-2">
-        <div class="space-y-5"><h2 class="text-2xl font-semibold">Цели</h2><div data-goals></div></div>
-        <div class="space-y-5"><h2 class="text-2xl font-semibold">Поступление</h2><div data-apps></div></div>
-      </section>
-      <section class="space-y-5"><h2 class="text-2xl font-semibold">Официальный Gallup</h2><div data-official></div></section>
+      <div id="talents" class="grid scroll-mt-28 gap-5 lg:gap-6 xl:grid-cols-3">
+        <div class="xl:col-span-2" data-talents></div>
+        <div class="grid gap-5 lg:gap-6 md:grid-cols-2 xl:grid-cols-1">
+          <div data-mbti></div>
+          <div data-gardner></div>
+        </div>
+      </div>
+
+      <div id="career" class="grid scroll-mt-28 gap-5 lg:gap-6 md:grid-cols-2">
+        <div data-career></div>
+        <div data-dls></div>
+      </div>
+
+      <div id="plans" class="grid scroll-mt-28 gap-5 lg:gap-6 md:grid-cols-2">
+        <div data-goals></div>
+        <div data-apps></div>
+      </div>
+
+      <div id="portfolio" class="grid scroll-mt-28 gap-5 lg:gap-6 lg:grid-cols-[1.4fr_1fr]">
+        <div data-portfolio></div>
+        <div data-official></div>
+      </div>
     </div>
-  </div>
+  </Cabinet>
 </BaseLayout>
 
 <script>
   import { requireProfile, signedUrls, supabase } from '@/lib/supabase';
-  import { loadStudent, type StudentData } from '@/lib/student';
+  import { loadStudent, personFromStudent, type StudentData } from '@/lib/student';
+  import { applyLive, fetchLive, liveLabel } from '@/lib/live';
+  import { animateIn, esc, officialHtml } from '@/lib/views';
   import {
-    animateIn, applicationsPreview, badgesHtml, careerHtml, dlsHtml, empty, esc, gardnerHtml, goalsPreview, headerHtml,
-    mbtiHtml, notesHtml, officialHtml, portfolioCard, strengthsHtml,
-  } from '@/lib/views';
+    appsBody, badgesStrip, careerBody, dlsDetailsBody, gardnerBody, goalsBody, kpiHtml, mbtiBody, muted, notesBody, panel,
+    personCardHtml, portfolioBody, talentsBody,
+  } from '@/lib/cabinet';
 
-  const set = (sel: string, html: string) => (document.querySelector(sel)!.innerHTML = html);
+  const set = (sel: string, html: string) => { const el = document.querySelector(sel); if (el) el.innerHTML = html; };
   let d: StudentData;
   let myId = '';
   let myName = '';
 
   async function renderPortfolio() {
-    if (!d.portfolio.length) {
-      set('[data-portfolio]', empty('Портфолио пустое.'));
-      return;
-    }
-    const files = await signedUrls('portfolio', d.portfolio.map((i) => i.file_path ?? '').filter(Boolean));
-    set('[data-portfolio]', `<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">${d.portfolio.map((i) => portfolioCard(i, files.get(i.file_path ?? ''),
-      `<button type="button" class="text-sm font-semibold ${i.verified ? 'text-muted' : 'text-ok'} hover:underline" data-verify="${esc(i.id)}:${i.verified ? '0' : '1'}">${i.verified ? 'Снять подтверждение' : '✓ Подтвердить'}</button>`)).join('')}</div>`);
+    const files = d.portfolio.length ? await signedUrls('portfolio', d.portfolio.map((i) => i.file_path ?? '').filter(Boolean)) : new Map<string, string>();
+    const body = portfolioBody(d.portfolio, files, {
+      limit: 50,
+      own: false,
+      actions: (i) => `<button type="button" class="font-semibold ${i.verified ? 'text-muted' : 'text-ok'} hover:underline" data-verify="${esc(i.id)}:${i.verified ? '0' : '1'}">${i.verified ? 'Снять' : '✓ Подтвердить'}</button>`,
+    });
+    set('[data-portfolio]', panel('Портфолио', body, { icon: '📁', cls: 'h-full', aside: `<span class="text-xs text-muted">${d.portfolio.filter((i) => i.verified).length} из ${d.portfolio.length} подтверждено</span>` }));
+  }
+
+  function renderSide() {
+    set('[data-person]', personCardHtml(personFromStudent(d), { completeness: d.completeness, top: d.ranking, showEmail: true }));
+    const extra = document.querySelector<HTMLElement>('[data-person-extra]');
+    if (extra) { extra.innerHTML = badgesStrip(d); extra.hidden = false; }
   }
 
   async function reload() {
+    const live = d.member?.dls_stats;
+    const photo = d.photoUrl;
     d = await loadStudent(d.email);
-    set('[data-notes]', notesHtml(d.notes, { myId }));
-    set('[data-badges]', badgesHtml(d));
+    if (d.member && live) d.member.dls_stats = live;
+    if (photo) d.photoUrl = photo;
+    set('[data-notes]', notesBody(d.notes, { myId }));
+    renderSide();
     await renderPortfolio();
   }
 
@@ -82,23 +110,29 @@ import Icon from '@/components/Icon.astro';
     if (!email) { location.replace('/admin'); return; }
     document.querySelector<HTMLAnchorElement>('[data-report-link]')!.href = `/me/report?email=${encodeURIComponent(email)}`;
 
-    d = await loadStudent(email);
+    const [data, live] = await Promise.all([loadStudent(email), fetchLive(email)]);
+    d = data;
     if (!d.member && !d.profile) {
-      set('[data-loading]', empty('Ученик не найден или нет доступа.', '/admin', 'К списку'));
+      set('[data-loading]', muted('Ученик не найден или нет доступа.', '/admin', 'К списку'));
       return;
     }
-    document.title = `${d.member?.full_name ?? email} — DLS Compass`;
-    set('[data-header]', headerHtml(d, { own: false }));
-    set('[data-notes]', notesHtml(d.notes, { myId }));
-    set('[data-badges]', badgesHtml(d));
-    set('[data-strengths]', strengthsHtml(d, { linkBase: '' }));
-    set('[data-mbti]', mbtiHtml(d));
-    set('[data-gardner]', gardnerHtml(d));
-    set('[data-dls]', dlsHtml(d));
-    set('[data-career]', careerHtml(d, 3));
-    set('[data-goals]', goalsPreview(d.goals, 10));
-    set('[data-apps]', applicationsPreview(d.applications, 10));
-    set('[data-official]', officialHtml(d));
+    applyLive(d, live);
+    const name = d.member?.full_name ?? d.profile?.full_name ?? email;
+    document.title = `${name} — DLS Compass`;
+    set('[data-title]', esc(name));
+    set('[data-live]', `<span class="h-2 w-2 rounded-full ${live && live.source !== 'none' ? 'bg-ok' : 'bg-warn'}"></span>${esc(liveLabel(live, d.member?.synced_at))}`);
+
+    renderSide();
+    set('[data-kpi]', kpiHtml(d.member?.dls_stats));
+    set('[data-notes]', notesBody(d.notes, { myId }));
+    set('[data-talents]', panel('Сильные стороны', talentsBody(d), { icon: '🧩', cls: 'h-full' }));
+    set('[data-mbti]', panel('MBTI', mbtiBody(d), { icon: '🔤', cls: 'h-full' }));
+    set('[data-gardner]', panel('Gardner', gardnerBody(d), { icon: '🧠', cls: 'h-full' }));
+    set('[data-career]', panel('Карьерная карта', careerBody(d, 5), { icon: '🧭', cls: 'h-full' }));
+    set('[data-dls]', panel('Подробно о показателях', dlsDetailsBody(d.member?.dls_stats), { icon: '📊', cls: 'h-full' }));
+    set('[data-goals]', panel('Цели', goalsBody(d.goals, 10, false), { icon: '🎯', cls: 'h-full' }));
+    set('[data-apps]', panel('Поступление', appsBody(d.applications, 10, false), { icon: '🎓', cls: 'h-full' }));
+    set('[data-official]', panel('Официальный Gallup', officialHtml(d, true), { icon: '📄', cls: 'h-full' }));
     await renderPortfolio();
 
     document.querySelector<HTMLElement>('[data-loading]')!.hidden = true;

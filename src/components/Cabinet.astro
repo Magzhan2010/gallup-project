@@ -1,0 +1,88 @@
+---
+// Cabinet layout: a narrow sticky sidebar (person card + section menu) and a
+// wide dashboard. Used by /me, every /me/* page and the teacher's student view.
+interface Props {
+  /** own = the student's cabinet, staff = a teacher looking at a student */
+  mode?: 'own' | 'staff';
+  /** Load the person card by itself (sub-pages). /me and the staff view fill it. */
+  selfLoad?: boolean;
+}
+const { mode = 'own', selfLoad = true } = Astro.props;
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+
+const ownLinks = [
+  { href: '/me', label: 'Обзор', icon: '🏠' },
+  { href: '/me/portfolio', label: 'Портфолио', icon: '📁' },
+  { href: '/me/goals', label: 'Цели', icon: '🎯' },
+  { href: '/me/admissions', label: 'Поступление', icon: '🎓' },
+  { href: '/me/career', label: 'Карьера', icon: '🧭' },
+  { href: '/me/report', label: 'Отчёт для родителей', icon: '🖨️' },
+];
+const staffLinks = [
+  { href: '#kpi', label: 'Показатели', icon: '📊' },
+  { href: '#talents', label: 'Таланты и тесты', icon: '🧩' },
+  { href: '#career', label: 'Карьера', icon: '🧭' },
+  { href: '#plans', label: 'Цели и вузы', icon: '🎯' },
+  { href: '#portfolio', label: 'Портфолио', icon: '📁' },
+  { href: '#notes', label: 'Заметки и встречи', icon: '🤝' },
+];
+const links = mode === 'own' ? ownLinks : staffLinks;
+---
+
+<div class="mx-auto w-full max-w-[1480px] px-4 py-5 sm:px-6 lg:py-8">
+  <div class="grid gap-5 lg:grid-cols-[264px_minmax(0,1fr)] lg:gap-7 xl:grid-cols-[288px_minmax(0,1fr)]">
+    <aside class="space-y-3 lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:max-h-[calc(100vh-var(--header-h)-3rem)] lg:self-start lg:overflow-y-auto lg:[scrollbar-width:thin]">
+      {mode === 'staff' && (
+        <a href="/admin" class="flex items-center gap-2 px-1 text-sm font-semibold text-muted transition hover:text-ink">← Все ученики</a>
+      )}
+      <div class="card p-4 lg:p-5" data-person data-person-auto={selfLoad ? '' : undefined}>
+        <div class="flex animate-pulse items-center gap-4 lg:flex-col lg:items-start">
+          <div class="h-16 w-16 rounded-2xl bg-line/70 lg:h-20 lg:w-20"></div>
+          <div class="space-y-2"><div class="h-3 w-20 rounded bg-line/70"></div><div class="h-5 w-36 rounded bg-line/70"></div></div>
+        </div>
+      </div>
+
+      <nav class="card p-1.5" aria-label="Разделы кабинета">
+        <ul class="flex gap-1 overflow-x-auto [scrollbar-width:none] lg:flex-col">
+          {links.map((it) => {
+            const active = mode === 'own' && path === it.href;
+            return (
+              <li class="shrink-0">
+                <a href={it.href} aria-current={active ? 'page' : undefined}
+                  class:list={['flex items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-semibold transition',
+                    active ? 'bg-ink text-white' : 'text-muted hover:bg-paper hover:text-ink']}>
+                  <span aria-hidden="true">{it.icon}</span>{it.label}
+                </a>
+              </li>
+            );
+          })}
+          {mode === 'staff' && (
+            <li class="shrink-0"><a href="#" data-report-link class="flex items-center gap-2.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-semibold text-muted transition hover:bg-paper hover:text-ink"><span aria-hidden="true">🖨️</span>Отчёт для родителей</a></li>
+          )}
+        </ul>
+      </nav>
+
+      <div class="card hidden p-4 lg:block" data-person-extra hidden></div>
+    </aside>
+
+    <div class="min-w-0 space-y-5 lg:space-y-6">
+      <slot />
+    </div>
+  </div>
+</div>
+
+<script>
+  import { getProfile } from '@/lib/supabase';
+  import { loadPerson } from '@/lib/student';
+  import { personCardHtml } from '@/lib/cabinet';
+
+  async function fill() {
+    const box = document.querySelector<HTMLElement>('[data-person-auto]');
+    if (!box) return;
+    const p = await getProfile();
+    if (!p?.email) return;
+    const person = await loadPerson(p.email, p.full_name).catch(() => null);
+    if (person) box.innerHTML = personCardHtml(person);
+  }
+  void fill();
+</script>

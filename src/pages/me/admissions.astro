@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import ProfileNav from '@/components/ProfileNav.astro';
+import Cabinet from '@/components/Cabinet.astro';
 import Icon from '@/components/Icon.astro';
 
 const statuses = [['planning', 'Планирую'], ['preparing', 'Готовлю'], ['submitted', 'Отправлено'], ['accepted', 'Принят'], ['waitlist', 'Лист ожидания'], ['rejected', 'Отказ']];
@@ -11,8 +11,7 @@ const quick = [
 ---
 
 <BaseLayout title="Поступление">
-  <div class="container space-y-8 py-8 sm:py-10">
-    <ProfileNav />
+  <Cabinet>
 
     <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
@@ -33,7 +32,7 @@ const quick = [
     </div>
 
     <div class="space-y-4" data-list><div class="h-32 animate-pulse rounded-2xl bg-line/60"></div></div>
-  </div>
+  </Cabinet>
 
   <dialog class="w-[min(600px,calc(100vw-2rem))] rounded-3xl p-0 shadow-lift backdrop:bg-ink/40 backdrop:backdrop-blur-sm" data-dialog>
     <form class="space-y-4 p-6 sm:p-7" data-form novalidate>

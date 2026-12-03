@@ -17,6 +17,20 @@ export class HttpError extends Error {
   }
 }
 
+/** Supabase client bound to the signed-in caller (any role). RLS applies to every query. */
+export async function requireUser(request: Request): Promise<{ db: SupabaseClient; userId: string }> {
+  const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
+  if (!token) throw new HttpError(401, 'Нужен вход в аккаунт');
+  if (!PUBLIC_SUPABASE_URL || !PUBLIC_SUPABASE_ANON_KEY) throw new HttpError(500, 'Supabase не настроен');
+  const db = createClient(PUBLIC_SUPABASE_URL, PUBLIC_SUPABASE_ANON_KEY, {
+    global: { headers: { Authorization: `Bearer ${token}` } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data, error } = await db.auth.getUser(token);
+  if (error || !data.user) throw new HttpError(401, 'Сессия истекла, войдите снова');
+  return { db, userId: data.user.id };
+}
+
 /** Returns a Supabase client bound to the caller, after checking they are an admin. */
 export async function requireAdmin(request: Request): Promise<SupabaseClient> {
   const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
@@ -46,6 +60,7 @@ export interface DlsStudent {
   mentor?: string;
   englishLevel?: string;
   photoUrl?: string | null;
+  arrivalDate?: string;
   overallScore?: number;
   overall?: Record<string, number>;
   academic?: { average?: number; participation?: number };

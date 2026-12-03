@@ -11,7 +11,7 @@ const base = (href: string) => href.split('?')[0] ?? href;
 const activeGroup = NAV_GROUPS.find((g) => g.items.some((i) => path === base(i.href) || (base(i.href) !== '/me' && path.startsWith(`${base(i.href)}/`))))?.id;
 ---
 
-<header class="sticky top-0 z-40 border-b border-transparent bg-paper/85 backdrop-blur-md transition-colors data-[scrolled=true]:border-line data-[open=true]:border-line data-[open=true]:bg-white print:hidden" data-header>
+<header class="sticky top-0 z-40 border-b border-transparent bg-paper/85 backdrop-blur-md transition-colors data-[scrolled=true]:border-line data-[open=true]:border-line data-[open=true]:bg-white print:hidden" data-site-header>
   <div class="container flex h-[var(--header-h)] items-center justify-between gap-4">
     <Logo />
 
@@ -146,7 +146,7 @@ const activeGroup = NAV_GROUPS.find((g) => g.items.some((i) => path === base(i.h
 <script>
   import { getProfile, initials, isConfigured, roleLabel, signOut, supabase } from '@/lib/supabase';
 
-  const header = document.querySelector<HTMLElement>('[data-header]')!;
+  const header = document.querySelector<HTMLElement>('[data-site-header]')!;
   const onScroll = () => header.setAttribute('data-scrolled', String(window.scrollY > 4));
   onScroll();
   window.addEventListener('scroll', onScroll, { passive: true });
@@ -219,7 +219,7 @@ const activeGroup = NAV_GROUPS.find((g) => g.items.some((i) => path === base(i.h
     }
     const menu = $<HTMLDetailsElement>('[data-auth-menu]');
     if (menu?.open && !target.closest('[data-auth-menu]')) menu.open = false;
-    if (openId && !target.closest('[data-header]')) setOpen(null);
+    if (openId && !target.closest('[data-site-header]')) setOpen(null);
   });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;

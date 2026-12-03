@@ -1,126 +1,113 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import ProfileNav from '@/components/ProfileNav.astro';
+import Cabinet from '@/components/Cabinet.astro';
 ---
 
-<BaseLayout title="Мой профиль">
-  <div class="container space-y-8 py-8 sm:py-10">
-    <ProfileNav />
-
-    <div class="animate-pulse space-y-4" data-loading>
-      <div class="h-40 rounded-2xl bg-line/60"></div>
-      <div class="h-28 rounded-2xl bg-line/60"></div>
-      <div class="h-48 rounded-2xl bg-line/60"></div>
+<BaseLayout title="Мой кабинет">
+  <Cabinet mode="own" selfLoad={false}>
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="eyebrow">Мой кабинет</p>
+        <h1 class="mt-1 text-2xl font-bold sm:text-3xl" data-greeting>Загружаем…</h1>
+      </div>
+      <p class="inline-flex items-center gap-2 self-start rounded-full border border-line bg-white px-3 py-1.5 text-xs font-medium text-muted sm:self-auto" data-live>
+        <span class="h-2 w-2 animate-pulse rounded-full bg-line"></span> Данные DLS…
+      </p>
     </div>
 
-    <div class="space-y-12" data-content hidden>
-      <div data-header></div>
-      <section data-badges></section>
+    <div class="animate-pulse space-y-5" data-loading>
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">{Array.from({ length: 7 }).map(() => <div class="h-24 rounded-2xl bg-line/60"></div>)}</div>
+      <div class="grid gap-5 xl:grid-cols-3"><div class="h-72 rounded-2xl bg-line/60 xl:col-span-2"></div><div class="h-72 rounded-2xl bg-line/60"></div></div>
+    </div>
 
-      <section class="space-y-5">
-        <div data-h-strengths></div>
-        <div data-strengths></div>
-      </section>
+    <div class="space-y-5 lg:space-y-6" data-content hidden>
+      <div id="kpi" class="scroll-mt-28" data-kpi></div>
 
-      <section class="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
-        <div class="space-y-5"><div data-h-mbti></div><div data-mbti></div></div>
-        <div class="space-y-5"><div data-h-gardner></div><div data-gardner></div></div>
-      </section>
+      <div id="talents" class="grid scroll-mt-28 gap-5 lg:gap-6 xl:grid-cols-3">
+        <div class="xl:col-span-2" data-talents></div>
+        <div class="grid gap-5 lg:gap-6 md:grid-cols-2 xl:grid-cols-1">
+          <div data-mbti></div>
+          <div data-gardner></div>
+        </div>
+      </div>
 
-      <section class="space-y-5">
-        <div data-h-dls></div>
-        <div data-dls></div>
-      </section>
-
-      <section class="space-y-5">
-        <div data-h-career></div>
+      <div id="career" class="grid scroll-mt-28 gap-5 lg:gap-6 md:grid-cols-2 xl:grid-cols-3">
         <div data-career></div>
-      </section>
+        <div data-dls></div>
+        <div data-goals></div>
+      </div>
 
-      <section class="grid gap-6 lg:grid-cols-2">
-        <div class="space-y-5"><div data-h-goals></div><div data-goals></div></div>
-        <div class="space-y-5"><div data-h-apps></div><div data-apps></div></div>
-      </section>
-
-      <section class="space-y-5">
-        <div data-h-portfolio></div>
-        <div data-portfolio></div>
-      </section>
-
-      <section class="space-y-5">
-        <div data-h-opps></div>
+      <div id="plans" class="grid scroll-mt-28 gap-5 lg:gap-6 md:grid-cols-2">
+        <div data-apps></div>
         <div data-opps></div>
-      </section>
+      </div>
 
-      <section id="gallup" class="scroll-mt-32 space-y-5">
-        <div data-h-official></div>
+      <div id="portfolio" class="grid scroll-mt-28 gap-5 lg:gap-6 lg:grid-cols-2">
+        <div data-portfolio></div>
+        <div id="notes" data-notes></div>
+      </div>
+
+      <section id="gallup" class="card scroll-mt-28 p-5 sm:p-6">
+        <h2 class="mb-4 flex items-center gap-2 text-[17px] font-semibold"><span aria-hidden="true">📄</span>Официальный Gallup</h2>
         <div data-official></div>
       </section>
-
-      <section class="space-y-5">
-        <div data-h-notes></div>
-        <div data-notes></div>
-      </section>
     </div>
-  </div>
+  </Cabinet>
 </BaseLayout>
 
 <script>
   import { requireProfile, signedUrls, supabase, type Opportunity } from '@/lib/supabase';
-  import { loadStudent } from '@/lib/student';
+  import { loadStudent, personFromStudent } from '@/lib/student';
+  import { applyLive, fetchLive, liveLabel } from '@/lib/live';
   import { OPP_KIND, opportunityFit } from '@/lib/opportunities';
+  import { animateIn, daysLeft, esc } from '@/lib/views';
   import {
-    animateIn, applicationsPreview, badgesHtml, careerHtml, daysLeft, dlsHtml, empty, esc, gardnerHtml, goalsPreview, headerHtml,
-    mbtiHtml, notesHtml, portfolioCard, sectionHead, strengthsHtml,
-  } from '@/lib/views';
+    appsBody, badgesStrip, careerBody, dlsDetailsBody, gardnerBody, goalsBody, kpiHtml, mbtiBody, muted, notesBody, panel,
+    personCardHtml, portfolioBody, talentsBody,
+  } from '@/lib/cabinet';
   import { mountGallupForm } from '@/scripts/gallup-form';
 
-  const set = (sel: string, html: string) => (document.querySelector(sel)!.innerHTML = html);
+  const set = (sel: string, html: string) => { const el = document.querySelector(sel); if (el) el.innerHTML = html; };
 
   async function init() {
     const profile = await requireProfile();
     if (!profile?.email) return;
-    const d = await loadStudent(profile.email);
+    const [d, live] = await Promise.all([loadStudent(profile.email), fetchLive(profile.email)]);
+    applyLive(d, live);
 
-    set('[data-header]', headerHtml(d, { own: true }));
-    set('[data-badges]', badgesHtml(d));
-    set('[data-h-strengths]', sectionHead('Сильные стороны', { href: '/strengths', label: d.attempts.length ? 'Пройти заново' : 'Пройти тест' }));
-    set('[data-strengths]', strengthsHtml(d, { linkBase: '' }));
-    set('[data-h-mbti]', sectionHead('MBTI', { href: '/tests/mbti', label: 'О тесте' }));
-    set('[data-mbti]', mbtiHtml(d));
-    set('[data-h-gardner]', sectionHead('Gardner', { href: '/tests/gardner', label: 'О тесте' }));
-    set('[data-gardner]', gardnerHtml(d));
-    set('[data-h-dls]', sectionHead('Показатели DLS'));
-    set('[data-dls]', dlsHtml(d));
-    set('[data-h-career]', sectionHead('Карьерная карта', { href: '/me/career', label: 'Все направления' }));
-    set('[data-career]', careerHtml(d, 3));
-    set('[data-h-goals]', sectionHead('Цели', { href: '/me/goals', label: 'Все цели' }));
-    set('[data-goals]', goalsPreview(d.goals));
-    set('[data-h-apps]', sectionHead('Поступление', { href: '/me/admissions', label: 'Все вузы' }));
-    set('[data-apps]', applicationsPreview(d.applications));
-    set('[data-h-portfolio]', sectionHead('Портфолио', { href: '/me/portfolio', label: 'Всё портфолио' }));
-    if (d.portfolio.length) {
-      const files = await signedUrls('portfolio', d.portfolio.map((i) => i.file_path ?? '').filter(Boolean));
-      set('[data-portfolio]', `<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">${d.portfolio.slice(0, 3).map((i) => portfolioCard(i, files.get(i.file_path ?? ''))).join('')}</div>`);
-    } else {
-      set('[data-portfolio]', empty('Портфолио пока пустое. Добавь олимпиады, проекты, сертификаты и волонтёрство.', '/me/portfolio', 'Добавить достижение'));
-    }
-    set('[data-h-official]', sectionHead('Официальный Gallup', { href: '/tests/gallup', label: 'О тесте' }));
+    const person = personFromStudent(d);
+    set('[data-person]', personCardHtml(person, { completeness: d.completeness, top: d.ranking }));
+    const extra = document.querySelector<HTMLElement>('[data-person-extra]');
+    if (extra) { extra.innerHTML = badgesStrip(d); extra.hidden = false; }
+
+    set('[data-greeting]', `Привет, ${esc(person.name.split(' ')[0] ?? person.name)}!`);
+    set('[data-live]', `<span class="h-2 w-2 rounded-full ${live && live.source !== 'none' ? 'bg-ok' : 'bg-warn'}"></span>${esc(liveLabel(live, d.member?.synced_at))}`);
+
+    set('[data-kpi]', kpiHtml(d.member?.dls_stats));
+    set('[data-talents]', panel('Сильные стороны', talentsBody(d), { icon: '🧩', link: { href: '/talents', label: 'Все таланты' }, cls: 'h-full' }));
+    set('[data-mbti]', panel('MBTI', mbtiBody(d), { icon: '🔤', link: { href: '/tests/mbti', label: 'О тесте' }, cls: 'h-full' }));
+    set('[data-gardner]', panel('Gardner', gardnerBody(d), { icon: '🧠', link: { href: '/tests/gardner', label: 'О тесте' }, cls: 'h-full' }));
+    set('[data-career]', panel('Карьерная карта', careerBody(d), { icon: '🧭', link: { href: '/me/career', label: 'Все' }, cls: 'h-full' }));
+    set('[data-dls]', panel('Подробно о показателях', dlsDetailsBody(d.member?.dls_stats), { icon: '📊', cls: 'h-full' }));
+    set('[data-goals]', panel('Цели', goalsBody(d.goals), { icon: '🎯', link: { href: '/me/goals', label: 'Все цели' }, cls: 'h-full' }));
+    set('[data-apps]', panel('Поступление', appsBody(d.applications), { icon: '🎓', link: { href: '/me/admissions', label: 'Все вузы' }, cls: 'h-full' }));
+
+    const files = d.portfolio.length ? await signedUrls('portfolio', d.portfolio.map((i) => i.file_path ?? '').filter(Boolean)) : new Map<string, string>();
+    set('[data-portfolio]', panel('Портфолио', portfolioBody(d.portfolio, files), { icon: '📁', link: { href: '/me/portfolio', label: d.portfolio.length ? 'Всё портфолио' : 'Добавить' }, cls: 'h-full' }));
+    set('[data-notes]', panel('Заметки ментора', notesBody(d.notes, { limit: 4 }), { icon: '🤝', cls: 'h-full' }));
+
     if (d.member) await mountGallupForm(document.querySelector<HTMLElement>('[data-official]')!, d.email);
-    else set('[data-official]', empty('Тебя пока нет в списке школы — обратись к администратору.'));
-    set('[data-h-notes]', sectionHead('Заметки ментора'));
-    set('[data-notes]', notesHtml(d.notes));
+    else set('[data-official]', muted('Тебя пока нет в списке школы — обратись к администратору.'));
 
     document.querySelector<HTMLElement>('[data-loading]')!.hidden = true;
     document.querySelector<HTMLElement>('[data-content]')!.hidden = false;
     animateIn();
-    if (location.hash === '#gallup') document.getElementById('gallup')?.scrollIntoView();
-    await renderOpportunities(d.career.filter((c) => c.score > 0).slice(0, 5).map((c) => c.field.id), profile.grade, profile.id);
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    await renderOpportunities(d.career.filter((c) => c.score > 0).slice(0, 5).map((c) => c.field.id), d.member?.grade ?? profile.grade, profile.id);
   }
 
   /** Saved opportunities first, then open ones that fit the career map. */
   async function renderOpportunities(careerIds: string[], grade: string | null, userId: string) {
-    set('[data-h-opps]', sectionHead('Возможности для тебя', { href: '/opportunities', label: 'Все возможности' }));
     const [o, s] = await Promise.all([
       supabase().from('opportunities').select('*').order('deadline', { ascending: true, nullsFirst: false }),
       supabase().from('opportunity_saves').select('opportunity_id, status').eq('user_id', userId),
@@ -130,20 +117,19 @@ import ProfileNav from '@/components/ProfileNav.astro';
     const pick = [
       ...open.filter((x) => saved.has(x.id)),
       ...open.filter((x) => !saved.has(x.id) && opportunityFit(x, careerIds, grade).fits),
-    ].slice(0, 4);
-    if (!pick.length) {
-      set('[data-opps]', empty('Здесь появятся олимпиады и программы, которые подходят твоему профилю.', '/opportunities', 'Смотреть возможности'));
-      return;
-    }
-    set('[data-opps]', `<div class="grid gap-3 sm:grid-cols-2">${pick.map((x) => {
-      const [emoji, label] = OPP_KIND[x.kind];
-      const dl = daysLeft(x.deadline);
-      return `<a href="/opportunities${saved.has(x.id) ? '?view=saved' : ''}" class="card flex items-center gap-4 p-4 transition hover:shadow-lift">
-        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-paper text-xl">${emoji}</span>
-        <span class="min-w-0 flex-1"><span class="block truncate font-semibold">${esc(x.title)}</span>
-        <span class="text-xs text-muted">${label}${saved.has(x.id) ? ' · 🔖 в твоём списке' : ' · ✨ подходит тебе'}</span></span>
-        ${dl !== null ? `<span class="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${dl <= 7 ? 'bg-bad text-white' : 'bg-paper text-muted'}">${dl} дн.</span>` : ''}</a>`;
-    }).join('')}</div>`);
+    ].slice(0, 5);
+    const body = pick.length
+      ? `<ul class="divide-y divide-line">${pick.map((x) => {
+          const [emoji, label] = OPP_KIND[x.kind];
+          const dl = daysLeft(x.deadline);
+          return `<li><a href="/opportunities${saved.has(x.id) ? '?view=saved' : ''}" class="flex items-center gap-3 py-2.5 hover:text-brand">
+            <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-paper text-xl">${emoji}</span>
+            <span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold">${esc(x.title)}</span>
+            <span class="block text-xs text-muted">${label}${saved.has(x.id) ? ' · 🔖 в списке' : ' · ✨ подходит тебе'}</span></span>
+            ${dl !== null ? `<span class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${dl <= 7 ? 'bg-bad text-white' : 'bg-paper text-muted'}">${dl} дн.</span>` : ''}</a></li>`;
+        }).join('')}</ul>`
+      : muted('Здесь появятся олимпиады и программы, которые подходят твоему профилю.', '/opportunities', 'Смотреть возможности');
+    set('[data-opps]', panel('Возможности для тебя', body, { icon: '🏆', link: { href: '/opportunities', label: 'Все' }, cls: 'h-full' }));
   }
 
   void init();

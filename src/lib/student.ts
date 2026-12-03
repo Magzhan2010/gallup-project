@@ -114,3 +114,55 @@ export async function loadStudent(email: string): Promise<StudentData> {
     career: careerMatches({ ranking, mbti: mb?.type ?? null, gardner: gd?.scores ?? null }, 14),
   };
 }
+
+/** Light data for the cabinet sidebar on pages that do not need everything. */
+export interface PersonLite {
+  email: string;
+  name: string;
+  role: string;
+  position: string | null;
+  grade: string | null;
+  mentor: string | null;
+  english: string | null;
+  photoUrl: string | null;
+  mbti: { type: string; title: string | null } | null;
+  overall: number | null;
+}
+
+export async function loadPerson(email: string, fallbackName = ''): Promise<PersonLite> {
+  const db = supabase();
+  const [member, mbti] = await Promise.all([
+    db.from('members').select('email, full_name, grade, role, mentor, english_level, photo_path, position, dls_stats').eq('email', email).maybeSingle(),
+    db.from('mbti_results').select('type, title').eq('email', email).maybeSingle(),
+  ]);
+  const m = (member.data as MemberRow | null) ?? null;
+  const photoUrl = m?.photo_path ? (await signedUrls('photos', [m.photo_path])).get(m.photo_path) ?? null : null;
+  return {
+    email,
+    name: m?.full_name || fallbackName || email,
+    role: m?.role ?? 'student',
+    position: m?.position ?? null,
+    grade: m?.grade ?? null,
+    mentor: m?.mentor ?? null,
+    english: m?.english_level ?? null,
+    photoUrl,
+    mbti: (mbti.data as { type: string; title: string | null } | null) ?? null,
+    overall: m?.dls_stats?.overallScore ?? null,
+  };
+}
+
+export function personFromStudent(d: StudentData): PersonLite {
+  const m = d.member;
+  return {
+    email: d.email,
+    name: m?.full_name || d.profile?.full_name || d.email,
+    role: m?.role ?? d.profile?.role ?? 'student',
+    position: m?.position ?? null,
+    grade: m?.grade ?? d.profile?.grade ?? null,
+    mentor: m?.mentor ?? null,
+    english: m?.english_level ?? null,
+    photoUrl: d.photoUrl,
+    mbti: d.mbti ? { type: d.mbti.type, title: d.mbti.title ?? null } : null,
+    overall: m?.dls_stats?.overallScore ?? null,
+  };
+}

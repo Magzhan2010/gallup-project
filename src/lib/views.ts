@@ -281,10 +281,10 @@ export function notesHtml(notes: MentorNote[], opts: { myId?: string } = {}): st
     <p class="mt-2 whitespace-pre-line text-[15px]">${esc(n.body)}</p></li>`).join('')}</ul>`;
 }
 
-export function officialHtml(d: StudentData): string {
+export function officialHtml(d: StudentData, bare = false): string {
   const o = d.official;
   if (!o || !(o.top5?.length || o.dls_url || o.report_url || o.file_path)) return empty('Официальный отчёт Gallup не добавлен.');
-  return `<div class="card space-y-3 p-5">${o.top5?.length ? `<div class="flex flex-wrap gap-1.5">${o.top5.map((n, i) => {
+  return `<div class="${bare ? '' : 'card p-5 '}space-y-3">${o.top5?.length ? `<div class="flex flex-wrap gap-1.5">${o.top5.map((n, i) => {
     const t = getTheme(n);
     return `<span class="d-${t?.domain ?? 'strategic'} rounded-lg px-2.5 py-1 text-sm font-semibold" style="background:var(--dc-soft);color:var(--dc)">${i + 1}. ${esc(n)}</span>`;
   }).join('')}</div>` : ''}
