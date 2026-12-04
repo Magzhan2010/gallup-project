@@ -52,7 +52,7 @@ const tr = (k: keyof typeof T) => T[k];
               <p class="text-xs font-semibold uppercase tracking-[0.12em] text-white/70">{i + 1} · {LANGS.map((l) => <span data-l={l.id}>{s.title[l.id]}</span>)}</p>
               <h2 class="mt-0.5 text-lg font-bold">{LANGS.map((l) => <span data-l={l.id}>{s.question[l.id]}</span>)}</h2>
             </div>
-            <span class="font-display text-2xl font-bold text-white/80">{s.letters[0]} / {s.letters[1]}</span>
+            <span class="shrink-0 whitespace-nowrap font-display text-2xl font-bold text-white/80">{s.letters[0]} / {s.letters[1]}</span>
           </header>
           <div class="grid grid-cols-2">
             {s.letters.map((letter, k) => {
