@@ -228,11 +228,23 @@ export async function requireProfile(roles?: Role[]): Promise<Profile | null> {
     location.replace(`/login?next=${next}`);
     return null;
   }
+  // Accounts created by the school start with a temporary password.
+  const session = await getSession();
+  if (session?.user.user_metadata?.['must_change_password'] === true && location.pathname !== '/account/password') {
+    location.replace(`/account/password?next=${encodeURIComponent(location.pathname + location.search)}`);
+    return null;
+  }
   if (roles && !roles.includes(profile.role)) {
     location.replace('/me');
     return null;
   }
   return profile;
+}
+
+/** Set a new password; clears the "change on first sign-in" flag. */
+export async function changePassword(password: string): Promise<string | null> {
+  const { error } = await supabase().auth.updateUser({ password, data: { must_change_password: false } });
+  return error ? error.message : null;
 }
 
 /** Only allow same-site relative redirects after login. */

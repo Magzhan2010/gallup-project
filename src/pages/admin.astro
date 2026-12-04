@@ -31,6 +31,30 @@ import { DOMAINS } from '@/lib/strengths/themes';
 
     <div class="mt-5" data-sync-status role="status" hidden></div>
 
+    <section class="card mt-5 p-5 sm:p-6" data-accounts hidden>
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h2 class="flex items-center gap-2 text-lg font-semibold"><span aria-hidden="true">🔑</span>Доступ учеников</h2>
+          <p class="mt-1 text-sm text-muted" data-accounts-summary>Считаем аккаунты…</p>
+        </div>
+        <button type="button" class="btn btn-primary" data-accounts-create hidden>Создать аккаунты</button>
+      </div>
+      <p class="mt-3 text-xs text-muted">Каждому ученику создаётся вход: логин — его школьная почта, пароль — временный. При первом входе ученик сам задаёт свой пароль. Временные пароли показываются один раз — сразу скачай или распечатай.</p>
+      <div class="mt-4" data-accounts-status role="status"></div>
+      <div class="mt-4 space-y-3" data-accounts-result hidden>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="btn btn-dark" data-accounts-print>🖨️ Распечатать карточки</button>
+          <button type="button" class="btn btn-ghost" data-accounts-csv>⬇️ Скачать CSV</button>
+        </div>
+        <div class="max-h-80 overflow-auto rounded-xl border border-line">
+          <table class="w-full text-left text-sm">
+            <thead class="sticky top-0 bg-paper text-xs uppercase tracking-wide text-muted"><tr><th class="px-4 py-2">Ученик</th><th class="px-4 py-2">Класс</th><th class="px-4 py-2">Логин</th><th class="px-4 py-2">Временный пароль</th></tr></thead>
+            <tbody class="divide-y divide-line font-medium" data-accounts-rows></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <div class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {DOMAINS.map((d) => (
         <div class:list={['card p-5', `d-${d.id}`]}>
@@ -168,6 +192,101 @@ import { DOMAINS } from '@/lib/strengths/themes';
     return body;
   }
 
+  // -------------------------------------------------------------------------
+  // Student logins (admin only)
+  // -------------------------------------------------------------------------
+  type AccountResult = { email: string; name: string; grade: string | null; status: string; password?: string; error?: string };
+  let issued: AccountResult[] = [];
+
+  async function postAccounts(body: unknown): Promise<AccountResult[]> {
+    const token = await accessToken();
+    const res = await fetch('/api/admin/accounts', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token ?? ''}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; results?: AccountResult[] };
+    if (!res.ok || !data.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+    return data.results ?? [];
+  }
+
+  function accStatus(kind: 'info' | 'ok' | 'bad', html: string) {
+    const c = { info: 'bg-brand-50 text-ink', ok: 'bg-strat-soft text-ok', bad: 'bg-infl-soft text-bad' }[kind];
+    $('[data-accounts-status]').innerHTML = `<div class="rounded-xl px-4 py-3 text-sm ${c}">${html}</div>`;
+  }
+
+  async function setupAccounts() {
+    const box = $('[data-accounts]');
+    box.hidden = false;
+    const [m, p] = await Promise.all([
+      supabase().from('members').select('email, full_name, grade, role').neq('role', 'admin'),
+      supabase().from('profiles').select('email'),
+    ]);
+    const members = (m.data as { email: string; full_name: string; grade: string | null; role: string }[] | null) ?? [];
+    const withAccount = new Set(((p.data as { email: string | null }[] | null) ?? []).map((x) => x.email ?? ''));
+    const missing = members.filter((x) => !withAccount.has(x.email));
+    $('[data-accounts-summary]').textContent = `Вход есть у ${members.length - missing.length} из ${members.length}. Без аккаунта: ${missing.length}.`;
+    const btn = $<HTMLButtonElement>('[data-accounts-create]');
+    btn.hidden = missing.length === 0;
+    btn.textContent = `Создать аккаунты (${missing.length})`;
+    btn.onclick = () => void createAccounts(missing.map((x) => x.email), btn);
+  }
+
+  async function createAccounts(emails: string[], btn: HTMLButtonElement) {
+    if (!confirm(`Создать вход для ${emails.length} учеников? Временные пароли покажутся один раз — их нужно сразу скачать или распечатать.`)) return;
+    btn.disabled = true;
+    issued = [];
+    const errors: AccountResult[] = [];
+    try {
+      for (let i = 0; i < emails.length; i += 15) {
+        accStatus('info', `Создаём аккаунты: ${Math.min(i + 15, emails.length)} из ${emails.length}…`);
+        const r = await postAccounts({ action: 'create', emails: emails.slice(i, i + 15) });
+        issued.push(...r.filter((x) => x.status === 'created'));
+        errors.push(...r.filter((x) => x.status === 'error'));
+        showIssued();
+      }
+      accStatus(errors.length ? 'bad' : 'ok', `Создано аккаунтов: ${issued.length}.` + (errors.length ? ` Ошибки: ${errors.map((e) => `${esc(e.email)} — ${esc(e.error ?? '')}`).join('; ')}` : ' Скачай или распечатай пароли — после обновления страницы их не будет.'));
+    } catch (e) {
+      accStatus('bad', `Не удалось создать аккаунты: ${esc(e instanceof Error ? e.message : 'ошибка')}`);
+    }
+    btn.disabled = false;
+    btn.hidden = true;
+  }
+
+  function showIssued() {
+    $('[data-accounts-result]').hidden = issued.length === 0;
+    $('[data-accounts-rows]').innerHTML = issued
+      .slice().sort((a, b) => (a.grade ?? '').localeCompare(b.grade ?? '', 'ru', { numeric: true }) || a.name.localeCompare(b.name, 'ru'))
+      .map((r) => `<tr><td class="px-4 py-2">${esc(r.name)}</td><td class="px-4 py-2">${esc(r.grade ?? '')}</td><td class="px-4 py-2 text-muted">${esc(r.email)}</td><td class="px-4 py-2 font-mono">${esc(r.password ?? '')}</td></tr>`).join('');
+  }
+
+  function download(name: string, text: string, type: string) {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: name });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  $('[data-accounts-csv]').addEventListener('click', () => {
+    const q = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const rows = [['Ученик', 'Класс', 'Логин', 'Временный пароль', 'Сайт'], ...issued.map((r) => [r.name, r.grade ?? '', r.email, r.password ?? '', location.origin])];
+    download(`dls-compass-logins-${new Date().toISOString().slice(0, 10)}.csv`, '\ufeff' + rows.map((r) => r.map(q).join(';')).join('\r\n'), 'text/csv;charset=utf-8');
+  });
+
+  $('[data-accounts-print]').addEventListener('click', () => {
+    const w = window.open('', '_blank');
+    if (!w) return;
+    const cards = issued
+      .slice().sort((a, b) => (a.grade ?? '').localeCompare(b.grade ?? '', 'ru', { numeric: true }) || a.name.localeCompare(b.name, 'ru'))
+      .map((r) => `<div class="c"><b>${esc(r.name)}</b><span>${esc(r.grade ?? '')} класс</span><p>Сайт: <i>${esc(location.host)}</i></p><p>Логин: <i>${esc(r.email)}</i></p><p>Пароль: <code>${esc(r.password ?? '')}</code></p><small>При первом входе придумай свой пароль.</small></div>`).join('');
+    w.document.write(`<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>DLS Compass — входы учеников</title><style>
+      body{font-family:system-ui,sans-serif;margin:16px;color:#14254F} .g{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+      .c{border:1.5px dashed #9AA3B8;border-radius:12px;padding:12px 14px;break-inside:avoid} .c b{display:block;font-size:15px} .c span{font-size:12px;color:#5D6A88}
+      .c p{margin:6px 0 0;font-size:13px} .c i{font-style:normal;font-weight:600} code{font-size:15px;font-weight:700;letter-spacing:.04em} small{display:block;margin-top:6px;color:#5D6A88}
+    </style></head><body><div class="g">${cards}</div><script>window.onload=()=>window.print()<\/script></body></html>`);
+    w.document.close();
+  });
+
   async function sync() {
     const btn = $<HTMLButtonElement>('[data-sync]');
     btn.disabled = true;
@@ -198,6 +317,7 @@ import { DOMAINS } from '@/lib/strengths/themes';
     if (!me) return;
     if (me.role === 'admin') {
       document.querySelectorAll<HTMLElement>('[data-admin-only]').forEach((el) => (el.hidden = false));
+      void setupAccounts();
       $('[data-sync]').addEventListener('click', () => void sync());
       $('[data-role-label]').textContent = 'Кабинет администратора';
     }

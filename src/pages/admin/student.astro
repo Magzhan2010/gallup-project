@@ -15,6 +15,11 @@ import Cabinet from '@/components/Cabinet.astro';
       </p>
     </div>
 
+    <div class="card flex flex-col gap-3 border-brand/30 p-4 sm:flex-row sm:items-center sm:justify-between" data-reset hidden>
+      <p class="text-sm" data-reset-text>🔑 Ученик забыл пароль? Выдай новый временный — при входе он задаст свой.</p>
+      <button type="button" class="btn btn-ghost shrink-0" data-reset-btn>Сбросить пароль</button>
+    </div>
+
     <div class="animate-pulse space-y-5" data-loading>
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">{Array.from({ length: 7 }).map(() => <div class="h-24 rounded-2xl bg-line/60"></div>)}</div>
       <div class="h-72 rounded-2xl bg-line/60"></div>
@@ -60,7 +65,7 @@ import Cabinet from '@/components/Cabinet.astro';
 </BaseLayout>
 
 <script>
-  import { requireProfile, signedUrls, supabase } from '@/lib/supabase';
+  import { accessToken, requireProfile, signedUrls, supabase } from '@/lib/supabase';
   import { loadStudent, personFromStudent, type StudentData } from '@/lib/student';
   import { syncedLabel } from '@/lib/live';
   import { animateIn, esc, officialHtml } from '@/lib/views';
@@ -132,6 +137,31 @@ import Cabinet from '@/components/Cabinet.astro';
     document.querySelector<HTMLElement>('[data-loading]')!.hidden = true;
     document.querySelector<HTMLElement>('[data-content]')!.hidden = false;
     animateIn();
+
+    if (me.role === 'admin' && d.profile && d.member?.role !== 'admin') {
+      const box = document.querySelector<HTMLElement>('[data-reset]')!;
+      box.hidden = false;
+      document.querySelector<HTMLButtonElement>('[data-reset-btn]')!.addEventListener('click', async (ev) => {
+        if (!confirm(`Выдать новый временный пароль для ${name}? Старый перестанет работать.`)) return;
+        const btn = ev.currentTarget as HTMLButtonElement;
+        btn.disabled = true;
+        const res = await fetch('/api/admin/accounts', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${(await accessToken()) ?? ''}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'reset', email: d.email }),
+        });
+        const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; results?: { password?: string }[] };
+        btn.disabled = false;
+        if (!res.ok || !body.ok) { set('[data-reset-text]', `<span class="text-bad">Не удалось: ${esc(body.error ?? `HTTP ${res.status}`)}</span>`); return; }
+        set('[data-reset-text]', `Новый временный пароль для <b>${esc(d.email)}</b>: <code class="rounded bg-paper px-2 py-1 font-mono text-base font-bold">${esc(body.results?.[0]?.password ?? '')}</code> — передай ученику. Показывается один раз.`);
+        btn.hidden = true;
+      });
+    } else if (me.role === 'admin' && !d.profile) {
+      const box = document.querySelector<HTMLElement>('[data-reset]')!;
+      box.hidden = false;
+      set('[data-reset-text]', '🔑 У ученика ещё нет входа. Создай аккаунты на странице «Ученики» → «Доступ учеников».');
+      document.querySelector<HTMLElement>('[data-reset-btn]')!.hidden = true;
+    }
 
     document.querySelector<HTMLFormElement>('[data-note-form]')!.addEventListener('submit', async (e) => {
       e.preventDefault();

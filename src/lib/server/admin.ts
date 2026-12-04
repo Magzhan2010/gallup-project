@@ -3,7 +3,7 @@
 // token, so every write still goes through Row Level Security. No service key.
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from 'astro:env/client';
-import { DLS_API_KEY, DLS_API_URL } from 'astro:env/server';
+import { DLS_API_KEY, DLS_API_URL, SUPABASE_SERVICE_ROLE_KEY } from 'astro:env/server';
 
 export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -15,6 +15,31 @@ export class HttpError extends Error {
   constructor(public status: number, message: string) {
     super(message);
   }
+}
+
+/**
+ * Supabase client with the secret (service role) key — bypasses RLS.
+ * Used ONLY to create auth accounts and reset passwords, after requireAdmin().
+ */
+export function serviceClient(): SupabaseClient {
+  if (!SUPABASE_SERVICE_ROLE_KEY) {
+    throw new HttpError(500, 'Не задан SUPABASE_SERVICE_ROLE_KEY в Vercel. Добавь секретный ключ Supabase (Project Settings → API Keys → secret / service_role) в Environment Variables для Production и сделай Redeploy.');
+  }
+  if (!PUBLIC_SUPABASE_URL) throw new HttpError(500, 'Supabase не настроен');
+  return createClient(PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+}
+
+/** Readable temporary password, e.g. "dls-7km4-p9xq" (no 0/o/1/l/i). */
+export function tempPassword(): string {
+  const abc = 'abcdefghjkmnpqrstuvwxyz23456789';
+  let chars = '';
+  while (chars.length < 8) {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    // Rejection sampling keeps every character equally likely.
+    for (const b of bytes) if (b < 248 && chars.length < 8) chars += abc[b % abc.length];
+  }
+  return `dls-${chars.slice(0, 4)}-${chars.slice(4)}`;
 }
 
 /** Supabase client bound to the signed-in caller (any role). RLS applies to every query. */
