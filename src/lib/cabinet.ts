@@ -155,7 +155,7 @@ export function mbtiBody(d: StudentData): string {
   const g = mbtiGroup(type);
   const letters = MBTI_AXES.map((ax, i) => {
     const k = ax.letters[0] === type[i] ? 0 : 1;
-    return `<li class="flex items-center gap-2.5"><span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg font-display text-sm font-bold text-white" style="background:${g.color}">${ax.letters[k]}</span><span class="text-sm">${ax.names[k]}</span></li>`;
+    return `<li><a href="/mbti/${ax.letters[k].toLowerCase()}" class="flex items-center gap-2.5 rounded-lg p-1 transition hover:bg-paper"><span class="grid h-7 w-7 shrink-0 place-items-center rounded-lg font-display text-sm font-bold text-white" style="background:${g.color}">${ax.letters[k]}</span><span class="text-sm">${ax.names[k]}</span></a></li>`;
   }).join('');
   return `<div class="flex items-baseline gap-3"><p class="font-display text-4xl font-bold tracking-tight" style="color:${g.color}">${esc(d.mbti.type)}</p>
     <p class="text-sm font-semibold text-muted">${d.mbti.title ? `${esc(d.mbti.title)} · ` : ''}${g.name}</p></div>
@@ -166,9 +166,9 @@ export function gardnerBody(d: StudentData): string {
   if (!d.gardner) return muted('Результат теста Гарднера пока не внесён.', '/tests/gardner', 'Как пройти');
   const ranked = rankGardner(d.gardner.scores);
   const max = Math.max(1, ...ranked.map(([, v]) => v));
-  const row = ([it, v]: (typeof ranked)[number], i: number) => `<li>
+  const row = ([it, v]: (typeof ranked)[number], i: number) => `<li><a href="/gardner/${it.id}" class="block rounded-lg p-1 transition hover:bg-paper">
       <div class="flex items-baseline justify-between gap-3 text-sm"><span class="font-medium">${it.name}</span><span class="tabular-nums text-muted">${Math.round(v)}</span></div>
-      <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-paper"><div class="bar h-full rounded-full" style="--w:${(v / max) * 100}%;background:${it.color};--i:${i}"></div></div></li>`;
+      <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-paper"><div class="bar h-full rounded-full" style="--w:${(v / max) * 100}%;background:${it.color};--i:${i}"></div></div></a></li>`;
   return `<ul class="space-y-2.5">${ranked.slice(0, 3).map(row).join('')}</ul>
     ${ranked.length > 3 ? `<details class="group mt-3"><summary class="cursor-pointer list-none text-sm font-semibold text-brand [&::-webkit-details-marker]:hidden">Ещё ${ranked.length - 3} →</summary>
       <ul class="mt-3 space-y-2.5">${ranked.slice(3).map((r, i) => row(r, i + 3)).join('')}</ul></details>` : ''}`;

@@ -84,8 +84,8 @@ import Cabinet from '@/components/Cabinet.astro';
 
     set('[data-kpi]', kpiHtml(d.member?.dls_stats));
     set('[data-talents]', panel('Сильные стороны', talentsBody(d), { icon: '🧩', link: { href: '/talents', label: 'Все таланты' }, cls: 'h-full' }));
-    set('[data-mbti]', panel('MBTI', mbtiBody(d), { icon: '🔤', link: { href: '/tests/mbti', label: 'О тесте' }, cls: 'h-full' }));
-    set('[data-gardner]', panel('Gardner', gardnerBody(d), { icon: '🧠', link: { href: '/tests/gardner', label: 'О тесте' }, cls: 'h-full' }));
+    set('[data-mbti]', panel('MBTI', mbtiBody(d), { icon: '🔤', link: { href: '/mbti', label: 'Что значат буквы' }, cls: 'h-full' }));
+    set('[data-gardner]', panel('Gardner', gardnerBody(d), { icon: '🧠', link: { href: '/gardner', label: 'Все интеллекты' }, cls: 'h-full' }));
     set('[data-career]', panel('Карьерная карта', careerBody(d), { icon: '🧭', link: { href: '/me/career', label: 'Все' }, cls: 'h-full' }));
     set('[data-dls]', panel('Подробно о показателях', dlsDetailsBody(d.member?.dls_stats), { icon: '📊', cls: 'h-full' }));
     set('[data-goals]', panel('Цели', goalsBody(d.goals), { icon: '🎯', link: { href: '/me/goals', label: 'Все цели' }, cls: 'h-full' }));

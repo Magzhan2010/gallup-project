@@ -1,0 +1,128 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import LangSwitch from '@/components/LangSwitch.astro';
+import { LANGS } from '@/data/talents/short';
+import { ALL_LETTERS, LETTERS, MBTI_UI, SCALES, letterSlug, oppositeOf, type Letter } from '@/data/mbti';
+
+export function getStaticPaths() {
+  return ALL_LETTERS.map((l) => ({ params: { letter: letterSlug(l) }, props: { letter: l } }));
+}
+
+const { letter } = Astro.props as { letter: Letter };
+const L = LETTERS[letter];
+const scale = SCALES[L.axis]!;
+const opp = LETTERS[oppositeOf(letter)];
+---
+
+<BaseLayout title={`${letter} — ${L.name} (MBTI)`} description={L.tagline.ru}>
+  <section class="relative overflow-hidden text-white" style={`background:${scale.color}`}>
+    <div class="pointer-events-none absolute -right-6 -top-24 select-none font-display text-[300px] font-bold leading-none text-white/10 sm:text-[420px]" aria-hidden="true">{letter}</div>
+    <div class="container relative py-14 sm:py-20">
+      <nav class="flex flex-wrap items-center gap-2 text-sm text-white/75" aria-label="Навигация">
+        <a href="/mbti" class="hover:text-white">MBTI</a><span>/</span>
+        <span>{LANGS.map((l) => <span data-l={l.id}>{scale.title[l.id]}</span>)}</span>
+      </nav>
+      <div class="mt-8 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+        <div class="max-w-3xl">
+          <p class="inline-flex rounded-full bg-white/20 px-3 py-1 text-sm font-semibold backdrop-blur">{LANGS.map((l) => <span data-l={l.id}>{scale.question[l.id]}</span>)}</p>
+          <h1 class="mt-5 flex items-baseline gap-5 font-bold leading-none" data-letter={letter}>
+            <span class="font-display text-7xl sm:text-8xl">{letter}</span>
+            <span class="text-4xl sm:text-5xl">{L.name}</span>
+          </h1>
+          <p class="mt-4 text-xl font-semibold text-white/90">{LANGS.map((l) => <span data-l={l.id}>{L.label[l.id]}</span>)}</p>
+          <p class="mt-3 max-w-2xl text-lg text-white/85">{LANGS.map((l) => <span data-l={l.id}>{L.tagline[l.id]}</span>)}</p>
+        </div>
+        <div class="flex flex-col items-start gap-4 lg:items-end">
+          <LangSwitch dark />
+          <p class="hidden rounded-2xl bg-white/15 px-5 py-3 font-semibold backdrop-blur" data-mine>{LANGS.map((l) => <span data-l={l.id}>✓ {MBTI_UI[l.id].yours}</span>)}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="container grid gap-10 py-12 lg:grid-cols-[minmax(0,1fr)_320px] lg:py-16">
+    <article class="space-y-12">
+      {LANGS.map((l) => {
+        const c = L.long[l.id];
+        const ui = MBTI_UI[l.id];
+        return (
+          <div data-l={l.id} class="space-y-12">
+            <section>
+              <h2 class="text-2xl font-bold sm:text-3xl">{ui.about}</h2>
+              <p class="mt-5 text-lg leading-relaxed text-ink/90">{c.about}</p>
+            </section>
+            <section>
+              <h2 class="text-2xl font-bold sm:text-3xl">{ui.shows}</h2>
+              <ul class="mt-5 grid gap-3 sm:grid-cols-3">
+                {c.shows.map((s) => <li class="rounded-2xl p-5 text-[15px] leading-relaxed" style={`background:${scale.soft}`}>{s}</li>)}
+              </ul>
+            </section>
+            <section>
+              <h2 class="text-2xl font-bold sm:text-3xl">{ui.study}</h2>
+              <ol class="mt-5 grid gap-3 sm:grid-cols-3">
+                {c.study.map((s, i) => (
+                  <li class="card flex gap-4 p-5">
+                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl font-display font-bold text-white" style={`background:${scale.color}`}>{i + 1}</span>
+                    <span class="text-[15px] leading-relaxed">{s}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+            <section class="grid gap-5 md:grid-cols-2">
+              <div class="rounded-2xl border border-line bg-white p-6">
+                <h2 class="text-xl font-bold">⚠️ {ui.watch}</h2>
+                <ul class="mt-4 space-y-3 text-[15px] leading-relaxed text-ink/85">
+                  {c.watch.map((s) => <li class="flex gap-3"><span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-warn"></span>{s}</li>)}
+                </ul>
+              </div>
+              <div class="rounded-2xl p-6 text-white" style={`background:${scale.color}`}>
+                <h2 class="text-xl font-bold">🤝 {ui.team}</h2>
+                <p class="mt-4 text-[15px] leading-relaxed text-white/90">{c.team}</p>
+              </div>
+            </section>
+          </div>
+        );
+      })}
+    </article>
+
+    <aside class="space-y-5 lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:self-start">
+      <a href={`/mbti/${letterSlug(opp.letter)}`} class="card block overflow-hidden transition hover:shadow-lift">
+        <p class="px-5 pt-5 text-xs font-semibold uppercase tracking-wide text-muted">{LANGS.map((l) => <span data-l={l.id}>{MBTI_UI[l.id].opposite}</span>)}</p>
+        <div class="flex items-center gap-4 p-5">
+          <span class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl font-display text-3xl font-bold text-white" style={`background:${scale.color}`}>{opp.letter}</span>
+          <span><span class="block font-semibold">{opp.name}</span><span class="block text-sm text-muted">{LANGS.map((l) => <span data-l={l.id}>{opp.tagline[l.id]}</span>)}</span></span>
+        </div>
+      </a>
+      <nav class="card p-4" aria-label="Все буквы MBTI">
+        <p class="px-1 text-xs font-semibold uppercase tracking-wide text-muted">MBTI</p>
+        <ul class="mt-3 space-y-3">
+          {SCALES.map((s) => (
+            <li class="flex items-center gap-2">
+              <span class="w-24 shrink-0 text-xs text-muted">{LANGS.map((l) => <span data-l={l.id}>{s.title[l.id]}</span>)}</span>
+              {s.letters.map((x) => (
+                <a href={`/mbti/${letterSlug(x)}`} aria-current={x === letter ? 'page' : undefined}
+                  class="grid h-10 w-10 place-items-center rounded-xl font-display font-bold transition"
+                  style={x === letter ? `background:${s.color};color:#fff` : `background:${s.soft};color:${s.color}`}>{x}</a>
+              ))}
+            </li>
+          ))}
+        </ul>
+        <a href="/mbti#builder" class="mt-4 block px-1 text-sm font-semibold text-brand hover:underline">{LANGS.map((l) => <span data-l={l.id}>{MBTI_UI[l.id].builder}</span>)} →</a>
+      </nav>
+    </aside>
+  </div>
+</BaseLayout>
+
+<script>
+  import { getProfile, supabase } from '@/lib/supabase';
+
+  async function mine() {
+    const p = await getProfile();
+    if (!p?.email) return;
+    const { data } = await supabase().from('mbti_results').select('type').eq('email', p.email).maybeSingle();
+    const type = (data as { type: string } | null)?.type?.slice(0, 4).toUpperCase() ?? '';
+    const letter = document.querySelector<HTMLElement>('[data-letter]')?.dataset['letter'] ?? '';
+    if (letter && type.includes(letter)) document.querySelector('[data-mine]')?.classList.remove('hidden');
+  }
+  void mine();
+</script>

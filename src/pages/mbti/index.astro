@@ -1,0 +1,156 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import LangSwitch from '@/components/LangSwitch.astro';
+import { LANGS } from '@/data/talents/short';
+import { LETTERS, MBTI_UI, SCALES, letterSlug } from '@/data/mbti';
+import { EXTERNAL_TESTS } from '@/config/site';
+
+const T = {
+  eyebrow: { ru: 'MBTI по буквам', kk: 'MBTI әріптермен', en: 'MBTI letter by letter' },
+  title: { ru: '4 шкалы и 8 букв', kk: '4 шкала және 8 әріп', en: '4 scales and 8 letters' },
+  lead: {
+    ru: 'Тип MBTI — это четыре буквы, и каждая отвечает на свой вопрос. Не нужно запоминать описание типа: пойми свои четыре буквы — и ты поймёшь себя.',
+    kk: 'MBTI типі — төрт әріп, әрқайсысы өз сұрағына жауап береді. Типтің сипаттамасын жаттаудың қажеті жоқ: өз төрт әрпіңді түсін — сонда өзіңді түсінесің.',
+    en: 'An MBTI type is four letters, and each answers its own question. No need to memorise a type description: understand your four letters and you understand yourself.',
+  },
+  note: {
+    ru: 'Буквы — это предпочтения, а не способности: интроверт может отлично выступать, а «P» — сдавать всё вовремя. Буква после дефиса (-A или -T) — дополнительная шкала сайта 16Personalities: уверенный или беспокойный стиль.',
+    kk: 'Әріптер — қабілет емес, бейімділік: интроверт керемет сөйлей алады, ал «P» бәрін уақытында тапсыра алады. Сызықшадан кейінгі әріп (-A немесе -T) — 16Personalities сайтының қосымша шкаласы: сенімді немесе алаңдаулы стиль.',
+    en: 'Letters are preferences, not abilities: an introvert can be a great speaker and a "P" can hand everything in on time. The letter after the dash (-A or -T) is an extra 16Personalities scale: assertive or turbulent style.',
+  },
+  take: { ru: 'Пройти тест MBTI', kk: 'MBTI тестін тапсыру', en: 'Take the MBTI test' },
+  yourType: { ru: 'Твой тип', kk: 'Сенің типің', en: 'Your type' },
+} as const;
+const tr = (k: keyof typeof T) => T[k];
+---
+
+<BaseLayout title="MBTI по буквам" description="MBTI простыми словами: 4 шкалы и 8 букв на русском, казахском и английском. Собери свой тип и пойми каждую букву.">
+  <section class="relative overflow-hidden border-b border-line bg-white">
+    <div class="blob left-[-10%] top-[-30%] h-[440px] w-[440px] bg-brand/20" aria-hidden="true"></div>
+    <div class="blob right-[-8%] top-[20%] h-[380px] w-[380px] bg-strat/20" aria-hidden="true"></div>
+    <div class="container relative py-14 sm:py-20">
+      <div class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div class="max-w-3xl">
+          <p class="eyebrow">{LANGS.map((l) => <span data-l={l.id}>{tr('eyebrow')[l.id]}</span>)}</p>
+          <h1 class="mt-4 text-4xl font-bold leading-[1.05] sm:text-6xl">{LANGS.map((l) => <span data-l={l.id}>{tr('title')[l.id]}</span>)}</h1>
+          <p class="mt-5 max-w-2xl text-lg text-muted">{LANGS.map((l) => <span data-l={l.id}>{tr('lead')[l.id]}</span>)}</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 self-start lg:self-end">
+          <LangSwitch />
+          <a href={EXTERNAL_TESTS.mbti.url} target="_blank" rel="noopener noreferrer" class="btn btn-dark">{LANGS.map((l) => <span data-l={l.id}>{tr('take')[l.id]}</span>)} ↗</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container grid gap-5 lg:grid-cols-2">
+      {SCALES.map((s, i) => (
+        <article class="card overflow-hidden">
+          <header class="flex items-center justify-between gap-3 px-6 py-4 text-white" style={`background:${s.color}`}>
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[0.12em] text-white/70">{i + 1} · {LANGS.map((l) => <span data-l={l.id}>{s.title[l.id]}</span>)}</p>
+              <h2 class="mt-0.5 text-lg font-bold">{LANGS.map((l) => <span data-l={l.id}>{s.question[l.id]}</span>)}</h2>
+            </div>
+            <span class="font-display text-2xl font-bold text-white/80">{s.letters[0]} / {s.letters[1]}</span>
+          </header>
+          <div class="grid grid-cols-2">
+            {s.letters.map((letter, k) => {
+              const L = LETTERS[letter];
+              return (
+                <a href={`/mbti/${letterSlug(letter)}`} class:list={['group relative flex flex-col p-6 transition hover:bg-paper', k === 0 && 'border-r border-line']} data-letter-card={letter}>
+                  <span class="absolute right-4 top-4 hidden rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white" style={`background:${s.color}`} data-mine-badge>{LANGS.map((l) => <span data-l={l.id}>{MBTI_UI[l.id].yours}</span>)}</span>
+                  <span class="font-display text-6xl font-bold leading-none transition-transform duration-300 group-hover:-translate-y-1" style={`color:${s.color}`}>{letter}</span>
+                  <span class="mt-3 font-semibold">{L.name}</span>
+                  <span class="text-sm font-semibold" style={`color:${s.color}`}>{LANGS.map((l) => <span data-l={l.id}>{L.label[l.id]}</span>)}</span>
+                  <span class="mt-2 flex-1 text-sm leading-relaxed text-muted">{LANGS.map((l) => <span data-l={l.id}>{L.tagline[l.id]}</span>)}</span>
+                  <span class="mt-4 text-sm font-semibold text-brand">→</span>
+                </a>
+              );
+            })}
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="section border-t border-line bg-white" id="builder">
+    <div class="container grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:items-start">
+      <div>
+        <h2 class="text-3xl font-bold">{LANGS.map((l) => <span data-l={l.id}>{MBTI_UI[l.id].builder}</span>)}</h2>
+        <p class="mt-3 text-muted">{LANGS.map((l) => <span data-l={l.id}>{MBTI_UI[l.id].builderHint}</span>)}</p>
+        <div class="mt-8 space-y-4" data-builder>
+          {SCALES.map((s, i) => (
+            <div class="flex items-center gap-3">
+              <span class="w-28 shrink-0 text-sm font-semibold text-muted">{LANGS.map((l) => <span data-l={l.id}>{s.title[l.id]}</span>)}</span>
+              <div class="inline-flex rounded-2xl border border-line bg-paper p-1">
+                {s.letters.map((letter) => (
+                  <button type="button" class="mbti-pick" data-axis={i} data-pick={letter} aria-pressed="false" style={`--c:${s.color}`}>{letter}</button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <p class="mt-8 rounded-2xl bg-paper p-4 text-sm text-muted">{LANGS.map((l) => <span data-l={l.id}>{tr('note')[l.id]}</span>)}</p>
+      </div>
+      <div class="card p-6 sm:p-8" data-result>
+        <p class="text-xs font-semibold uppercase tracking-[0.12em] text-muted" data-result-caption>{LANGS.map((l) => <span data-l={l.id}>{tr('yourType')[l.id]}</span>)}</p>
+        <p class="mt-2 font-display text-6xl font-bold tracking-tight sm:text-7xl" data-type>????</p>
+        <ol class="mt-6 space-y-3" data-explain></ol>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .mbti-pick { min-width: 3.25rem; padding: .55rem .9rem; border-radius: .8rem; font-family: Unbounded, sans-serif; font-weight: 700; font-size: 1.15rem; color: #5D6A88; transition: background-color .15s, color .15s, transform .15s; }
+  .mbti-pick:hover { color: #14254F; }
+  .mbti-pick[aria-pressed='true'] { background: var(--c); color: #fff; transform: scale(1.04); }
+</style>
+
+<script>
+  import { getProfile, supabase } from '@/lib/supabase';
+  import { LETTERS, SCALES, letterSlug, type Letter } from '@/data/mbti';
+  import { tri } from '@/data/talents/short';
+  import { esc } from '@/lib/views';
+
+  const picked: (Letter | null)[] = [null, null, null, null];
+
+  function render() {
+    document.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(picked[Number(b.dataset['axis'])] === b.dataset['pick']));
+    });
+    document.querySelector('[data-type]')!.textContent = picked.map((p) => p ?? '?').join('');
+    document.querySelector('[data-explain]')!.innerHTML = picked.map((p, i) => {
+      const s = SCALES[i]!;
+      if (!p) return `<li class="rounded-2xl border border-dashed border-line p-4 text-sm text-muted">${tri(s.question, esc)}</li>`;
+      const L = LETTERS[p];
+      return `<li><a href="/mbti/${letterSlug(p)}" class="pop-in flex gap-4 rounded-2xl p-4 transition hover:-translate-y-0.5" style="background:${s.soft};--i:${i}">
+        <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl font-display text-2xl font-bold text-white" style="background:${s.color}">${p}</span>
+        <span><span class="block font-semibold">${L.name} · ${tri(L.label, esc)}</span><span class="mt-0.5 block text-sm text-ink/80">${tri(L.tagline, esc)}</span></span></a></li>`;
+    }).join('');
+  }
+
+  document.querySelector('[data-builder]')!.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('[data-pick]');
+    if (!b) return;
+    picked[Number(b.dataset['axis'])] = b.dataset['pick'] as Letter;
+    render();
+  });
+
+  async function mine() {
+    const p = await getProfile();
+    if (!p?.email) return;
+    const { data } = await supabase().from('mbti_results').select('type').eq('email', p.email).maybeSingle();
+    const type = (data as { type: string } | null)?.type?.slice(0, 4).toUpperCase();
+    if (!type || !/^[EI][SN][TF][JP]$/.test(type)) return;
+    [...type].forEach((ch, i) => { picked[i] = ch as Letter; });
+    render();
+    document.querySelectorAll<HTMLElement>('[data-letter-card]').forEach((c) => {
+      if (type.includes(c.dataset['letterCard']!)) c.querySelector<HTMLElement>('[data-mine-badge]')?.classList.remove('hidden');
+    });
+  }
+
+  render();
+  void mine();
+</script>

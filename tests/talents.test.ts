@@ -61,3 +61,43 @@ test('domain counts in top 10', () => {
   const counts = domainCounts(['Achiever', 'Discipline', 'Focus', 'Woo', 'Learner']);
   assert.deepEqual(counts, { executing: 3, influencing: 1, relationship: 0, strategic: 1 });
 });
+
+import { ALL_LETTERS, LETTERS, SCALES, oppositeOf } from '../src/data/mbti.ts';
+import { GARDNER } from '../src/data/gardner.ts';
+import { INTELLIGENCES } from '../src/lib/assessments.ts';
+
+test('MBTI: 8 letters on 4 scales, complete in three languages', () => {
+  assert.equal(ALL_LETTERS.length, 8);
+  assert.equal(SCALES.length, 4);
+  for (const l of ALL_LETTERS) {
+    const L = LETTERS[l];
+    assert.equal(oppositeOf(oppositeOf(l)), l);
+    assert.ok(SCALES[L.axis]!.letters.includes(l), `scale of ${l}`);
+    for (const lang of ['ru', 'kk', 'en'] as const) {
+      assert.ok(L.label[lang] && L.tagline[lang], `${l} ${lang} short`);
+      const c = L.long[lang];
+      assert.ok(c.about.length > 120, `${l} ${lang} about`);
+      assert.equal(c.shows.length, 3);
+      assert.equal(c.study.length, 3);
+      assert.equal(c.watch.length, 2);
+      assert.ok(c.team.length > 10);
+    }
+  }
+});
+
+test('Gardner: 9 intelligences, complete in three languages', () => {
+  assert.equal(INTELLIGENCES.length, 9);
+  for (const it of INTELLIGENCES) {
+    const g = GARDNER[it.id];
+    assert.ok(g, it.id);
+    for (const lang of ['ru', 'kk', 'en'] as const) {
+      assert.ok(g.label[lang] && g.tagline[lang], `${it.id} ${lang} short`);
+      const c = g.long[lang];
+      assert.ok(c.about.length > 120, `${it.id} ${lang} about`);
+      assert.equal(c.shows.length, 3);
+      assert.equal(c.learn.length, 4);
+      assert.equal(c.watch.length, 2);
+      assert.ok(c.careers.split(', ').length >= 4, `${it.id} ${lang} careers`);
+    }
+  }
+});
