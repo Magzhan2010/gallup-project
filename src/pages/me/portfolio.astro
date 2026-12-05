@@ -26,6 +26,8 @@ const kinds = [
       {kinds.map(([k, l]) => <button type="button" class="chip" aria-pressed="false" data-filter={k}>{l}</button>)}
     </div>
 
+    <p class="text-sm text-bad" role="status" data-list-error hidden></p>
+    <button type="button" class="btn btn-ghost" data-retry-cleanup hidden>Повторить удаление вложений</button>
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-list>
       <div class="h-44 animate-pulse rounded-2xl bg-line/60"></div>
       <div class="h-44 animate-pulse rounded-2xl bg-line/60"></div>
@@ -72,6 +74,37 @@ const kinds = [
   let items: PortfolioItem[] = [];
   let editing: PortfolioItem | null = null;
   let filter = '';
+  const retryCleanup = $<HTMLButtonElement>('[data-retry-cleanup]');
+
+  function listError(message: string) {
+    const status = $('[data-list-error]');
+    status.textContent = message;
+    status.hidden = !message;
+  }
+
+  async function cleanupAttachments() {
+    if (retryCleanup.disabled) return;
+    retryCleanup.disabled = true;
+    const db = supabase();
+    try {
+      const { data, error } = await db.from('portfolio_attachment_cleanup').select('file_path').eq('email', email);
+      if (error) throw error;
+      for (const entry of data) {
+        const removed = await db.storage.from('portfolio').remove([entry.file_path]);
+        if (removed.error) throw removed.error;
+        const acknowledged = await db.from('portfolio_attachment_cleanup')
+          .delete().eq('email', email).eq('file_path', entry.file_path);
+        if (acknowledged.error) throw acknowledged.error;
+      }
+      listError('');
+      retryCleanup.hidden = true;
+    } catch {
+      listError('Не удалось завершить удаление вложений. Можно повторить попытку.');
+      retryCleanup.hidden = false;
+    } finally {
+      retryCleanup.disabled = false;
+    }
+  }
 
   async function load() {
     const { data } = await supabase().from('portfolio_items').select('*').eq('email', email).order('happened_on', { ascending: false, nullsFirst: false });
@@ -134,9 +167,16 @@ const kinds = [
       ? await supabase().from('portfolio_items').update(row).eq('id', editing.id)
       : await supabase().from('portfolio_items').insert(row);
     btn.disabled = false;
-    if (res.error) return err(`Не удалось сохранить: ${res.error.message}`);
+    if (res.error) {
+      if (file && file_path) {
+        const removed = await supabase().storage.from('portfolio').remove([file_path]);
+        if (removed.error) return err('Запись не сохранена. Загруженный файл не удалось удалить.');
+      }
+      return err(`Не удалось сохранить: ${res.error.message}`);
+    }
     dialog.close();
     await load();
+    void cleanupAttachments();
   }
 
   async function init() {
@@ -145,6 +185,8 @@ const kinds = [
     email = p.email;
     await load();
 
+    retryCleanup.addEventListener('click', () => void cleanupAttachments());
+    void cleanupAttachments();
     $('[data-new]').addEventListener('click', () => open(null));
     form.addEventListener('submit', (e) => { e.preventDefault(); void save(); });
     document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => dialog.close()));
@@ -162,12 +204,20 @@ const kinds = [
       const t = e.target as Element;
       const edit = t.closest<HTMLElement>('[data-edit]');
       if (edit) return open(items.find((i) => i.id === edit.dataset['edit']) ?? null);
-      const del = t.closest<HTMLElement>('[data-del]');
+      const del = t.closest<HTMLButtonElement>('[data-del]');
       if (del && confirm('Удалить это достижение?')) {
-        const item = items.find((i) => i.id === del.dataset['del']);
-        await supabase().from('portfolio_items').delete().eq('id', del.dataset['del']!);
-        if (item?.file_path) await supabase().storage.from('portfolio').remove([item.file_path]);
-        await load();
+        del.disabled = true;
+        try {
+          const { error } = await supabase().from('portfolio_items').delete().eq('id', del.dataset['del']!);
+          if (error) throw error;
+          await load();
+        } catch {
+          listError('Не удалось удалить достижение. Попробуй ещё раз.');
+          return;
+        } finally {
+          del.disabled = false;
+        }
+        await cleanupAttachments();
       }
     });
   }

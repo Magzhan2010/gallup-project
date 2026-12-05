@@ -14,14 +14,15 @@ Developed by **Zhenis Magzhan** — Career Developer of Divergents Leadership Sc
 ## Запуск
 
 ```bash
-npm install
+npm ci
 npm run dev        # http://localhost:4321
 npm test           # тесты движка оценки (Node 22.18+)
 npm run check      # проверка типов Astro/TS
 npm run build
 ```
 
-Переменные окружения — см. `.env.example` (в Vercel: Settings → Environment Variables).
+Используй Node.js 22.18 или новее в ветке 22.x. Переменные окружения перечислены в `.env.example`.
+Перед развёртыванием примени миграции из `supabase/migrations/` к проекту Supabase.
 
 ## Структура
 
@@ -36,7 +37,7 @@ src/
     login.astro  me.astro   вход и личный кабинет
     admin.astro             кабинет учителя: ученики и результаты всех тестов
     admin/import.astro      импорт списка учеников, MBTI и Gardner (только admin)
-    api/submit.ts           приём результата → Telegram
+    api/submit.ts           уведомление наставника в Telegram после входа
   lib/strengths/            движок оценки (scoring v3), темы и домены, парсер топ-5
   data/strengths/           банк из 200 пар с весами (генерируется research/build_v3.py)
   scripts/                  клиентская логика страниц
@@ -103,3 +104,13 @@ python build_v3.py           # оценка + запись src/data/strengths/qu
 
 Новых людей с официальным отчётом добавлять в `research/private/labeled_people.json`.
 Текущая точность (leave-one-out, 11 человек): Spearman ρ = 0.61, топ-5 — 2.7 из 5.
+
+### Независимая проверка
+
+Текущая оценка получена с перекрёстной проверкой на исходных 11 участниках.
+Для независимой проверки набери новую группу с официальными отчётами, исключи участников из исходной выборки и зафиксируй версию модели до просмотра результатов.
+
+Сохрани обезличенные данные в `research/private/holdout.json` с массивом `people`.
+В каждой записи нужны только `answers` (200 значений от 1 до 5 или `null`, минимум 180 ответов) и `gallup_ranking` (все 34 темы официального отчёта в порядке ранга).
+Запусти `node research/validate-strengths.mjs research/private/holdout.json` на Node.js 22.18+.
+Скрипт использует опубликованные веса и выводит только размер группы и средние метрики.

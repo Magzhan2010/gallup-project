@@ -15,6 +15,7 @@ import {
 } from './supabase.ts';
 import { badges, completeness, type Badge, type BadgeInput } from './badges.ts';
 import { careerMatches, type CareerMatch } from './career.ts';
+import { MIN_COMPLETED_ANSWERS } from './strengths/completion.ts';
 
 export interface Attempt { id: string; created_at: string; answered_count: number; ranking: string[] }
 
@@ -59,6 +60,7 @@ export async function loadStudent(email: string): Promise<StudentData> {
       .from('strengths_attempts')
       .select('id, created_at, answered_count, ranking')
       .eq('user_id', prof.id)
+      .gte('answered_count', MIN_COMPLETED_ANSWERS)
       .order('created_at', { ascending: false })
       .limit(20);
     attempts = (res.data as Attempt[] | null) ?? [];

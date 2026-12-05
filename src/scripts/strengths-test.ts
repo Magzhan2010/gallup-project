@@ -3,9 +3,10 @@ import { talentGridHtml } from '../lib/talent-grid.ts';
 import { TALENT_SHORT, talentSlug, tri } from '../data/talents/short.ts';
 import bank from '@/data/strengths/questions.json';
 import { calculateScores, countAnswered, overlap, rankThemes, type Answer, type Pair, type RankedTheme } from '@/lib/strengths/scoring.ts';
+import { MIN_COMPLETED_ANSWERS } from '@/lib/strengths/completion.ts';
 import { parseTop5 } from '@/lib/strengths/parse.ts';
 import { DOMAINS, getDomain, getTheme, themesOf } from '@/lib/strengths/themes.ts';
-import { formatDate, getProfile, isConfigured, supabase, type AttemptRow, type Profile } from '@/lib/supabase.ts';
+import { accessToken, formatDate, getProfile, isConfigured, supabase, type AttemptRow, type Profile } from '@/lib/supabase.ts';
 
 const PAIRS = bank.pairs as Pair[];
 const C_OTHER = bank.scoring.cOther;
@@ -158,8 +159,8 @@ function go(delta: 1 | -1) {
 
 function finish() {
   const answered = countAnswered(state.answers);
-  if (answered < TOTAL * 0.9) {
-    const ok = window.confirm(`Ты ответил на ${answered} из ${TOTAL}. Результат будет менее точным. Всё равно показать?`);
+  if (answered < MIN_COMPLETED_ANSWERS) {
+    const ok = window.confirm(`Ты ответил на ${answered} из ${TOTAL}. Можно посмотреть предварительный результат. Для сохранения в кабинет нужно ответить хотя бы на ${MIN_COMPLETED_ANSWERS} вопросов. Показать?`);
     if (!ok) return;
   }
   viewingStored = false;
@@ -175,7 +176,12 @@ function saveStatus(kind: 'info' | 'ok' | 'bad' | 'login', html: string) {
 }
 
 async function saveAttempt() {
-  if (!isConfigured() || savedAttemptId) return;
+  if (savedAttemptId) return;
+  if (countAnswered(state.answers) < MIN_COMPLETED_ANSWERS) {
+    saveStatus('info', `Ответы остаются в черновике на этом устройстве. Для сохранения в кабинет ответь хотя бы на ${MIN_COMPLETED_ANSWERS} вопросов.`);
+    return;
+  }
+  if (!isConfigured()) return;
   const profile = await getProfile();
   if (!profile) {
     saveStatus('login', 'Результат пока сохранён только на этом устройстве.' +
@@ -245,19 +251,11 @@ async function openStoredAttempt(id: string) {
 async function saveOfficial() {
   if (!isConfigured() || state.official.length !== 5) return;
   const profile = await getProfile();
-  if (!profile?.email) return;
-  // Requires the student to be in the school roster; silently skip otherwise.
+  if (!profile?.email) throw new Error('Для сохранения официального топ-5 нужен профиль ученика.');
   const { error } = await supabase()
     .from('gallup_reports')
     .upsert({ email: profile.email, top5: state.official }, { onConflict: 'email' });
-  if (error) console.warn(error.message);
-}
-
-async function prefillStudent() {
-  const input = $<HTMLInputElement>('[data-student]');
-  if (!input || input.value || !isConfigured()) return;
-  const profile = await getProfile();
-  if (profile?.full_name) input.value = [profile.full_name, profile.grade].filter(Boolean).join(', ');
+  if (error) throw new Error('Не удалось сохранить официальный топ-5 в кабинете.');
 }
 
 // ---------- results ----------
@@ -269,6 +267,8 @@ function renderResults() {
   const ranks = currentRanks();
   const rankOf = new Map(ranks.map((r) => [r.theme, r.rank]));
   const answered = countAnswered(state.answers);
+  $<HTMLButtonElement>('[data-action="resume"]')!.hidden = viewingStored || answered >= MIN_COMPLETED_ANSWERS;
+  $<HTMLButtonElement>('[data-action="submit"]')!.hidden = !viewingStored && answered < MIN_COMPLETED_ANSWERS;
   $('[data-answered-note]')!.textContent = `Отвечено ${answered} из ${TOTAL} вопросов.`;
 
   // Gallup-style grid of all 34 talents
@@ -348,7 +348,6 @@ function buildPayload() {
   return {
     source: 'dls-compass',
     timestamp: new Date().toISOString(),
-    user_name: ($<HTMLInputElement>('[data-student]')?.value ?? '').trim().slice(0, 80),
     answers_count: countAnswered(state.answers),
     predicted_top5: ranks.slice(0, 5).map((r) => ({ theme: r.theme, score: Number(r.score.toFixed(4)) })),
     gallup_top5: state.official.map((theme, i) => ({ theme, rank: i + 1 })),
@@ -372,16 +371,20 @@ async function submit(btn: HTMLButtonElement) {
   }
   btn.disabled = true;
   status('info', 'Отправляем…');
-  void saveOfficial();
   try {
+    const token = await accessToken();
+    if (!token) throw new Error('Войди в аккаунт, чтобы уведомить наставника.');
+    if (!viewingStored && payload.answers_count < MIN_COMPLETED_ANSWERS) {
+      throw new Error(`Ответь хотя бы на ${MIN_COMPLETED_ANSWERS} вопросов, чтобы отправить уведомление.`);
+    }
+    await saveOfficial();
     const res = await fetch('/api/submit', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+      headers: { Authorization: `Bearer ${token}` },
     });
     const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
     if (!res.ok || !data.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
-    let note = 'Результат отправлен. Спасибо!';
+    let note = 'Наставнику отправлено уведомление.';
     if (payload.gallup_top5.length === 5) {
       const match = overlap(payload.predicted_top5.map((t) => t.theme), state.official);
       note += ` Совпало с официальным отчётом: <b>${match} из 5</b>.`;
@@ -389,7 +392,7 @@ async function submit(btn: HTMLButtonElement) {
     status('ok', note);
   } catch (e) {
     const msg = e instanceof Error ? e.message : 'неизвестная ошибка';
-    status('bad', `Не удалось отправить (${esc(msg)}). Скачай JSON и передай его career developer'у.`);
+    status('bad', `Уведомление не отправлено. ${esc(msg)}`);
   } finally {
     btn.disabled = false;
   }
@@ -426,7 +429,6 @@ async function route() {
 function init() {
   renderIntro();
   void route();
-  void prefillStudent();
 
   document.addEventListener('click', (e) => {
     const target = e.target as Element;
@@ -440,6 +442,7 @@ function init() {
         case 'prev': go(-1); break;
         case 'next': go(1); break;
         case 'finish': finish(); break;
+        case 'resume': show('test'); renderQuestion(); break;
         case 'submit': void submit(action); break;
         case 'download': download(); break;
         case 'restart':

@@ -94,6 +94,7 @@ import { DOMAINS } from '@/lib/strengths/themes';
 <script>
   import { accessToken, formatDate, requireProfile, signedUrls, supabase, type GallupReportRow, type GardnerRow, type MbtiRow, type MemberRow, type Profile } from '@/lib/supabase';
   import { initials } from '@/lib/supabase';
+  import { MIN_COMPLETED_ANSWERS } from '@/lib/strengths/completion';
   import { getTheme, DOMAINS, type DomainId } from '@/lib/strengths/themes';
   import { mbtiGroup, rankGardner } from '@/lib/assessments';
 
@@ -326,7 +327,7 @@ import { DOMAINS } from '@/lib/strengths/themes';
     const [membersRes, profilesRes, attemptsRes, mbtiRes, gardnerRes, gallupRes] = await Promise.all([
       db.from('members').select('email, full_name, grade, role, photo_path, synced_at'),
       db.from('profiles').select('id, email, full_name, grade, role, school_id'),
-      db.from('strengths_attempts').select('id, user_id, created_at, ranking').order('created_at', { ascending: false }),
+      db.from('strengths_attempts').select('id, user_id, created_at, ranking').gte('answered_count', MIN_COMPLETED_ANSWERS).order('created_at', { ascending: false }),
       db.from('mbti_results').select('email, type, title, scores, taken_on'),
       db.from('gardner_results').select('email, scores, taken_on'),
       db.from('gallup_reports').select('email, top5, report_url, file_path, dls_url, updated_at'),

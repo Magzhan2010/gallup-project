@@ -52,7 +52,7 @@ const scale = [
         </ul>
       </details>
       <p class="mt-5 max-w-xl text-sm text-muted">
-        Тест экспериментальный. В проверке на {metrics.n_people} учениках, проходивших официальный CliftonStrengths, в среднем
+        Тест экспериментальный. Независимая проверка на новой группе ещё не проведена. В проверке на {metrics.n_people} учениках, проходивших официальный CliftonStrengths, в среднем
         {String(metrics.top5).replace('.', ',')} из 5 тем топ-5 совпали. Смотри на результат как на подсказку для разговора с учителем, а не как на приговор.
       </p>
     </div>
@@ -170,15 +170,11 @@ const scale = [
       <div class="card mt-16 p-6 sm:p-8" data-compare data-own-only>
         <div class="max-w-2xl">
           <h2 class="text-2xl font-semibold">Проходил официальный CliftonStrengths?</h2>
-          <p class="mt-2 text-muted">Отправь свой настоящий топ-5 — так мы проверим точность теста и сделаем его лучше. Это необязательно.</p>
+          <p class="mt-2 text-muted">Можешь сравнить результаты. При отправке уведомления введённый топ-5 сохранится в кабинете.</p>
         </div>
 
         <div class="mt-8 grid gap-6 lg:grid-cols-2">
           <div class="space-y-5">
-            <label class="block">
-              <span class="text-sm font-semibold">Имя и класс</span>
-              <input type="text" name="student" autocomplete="name" maxlength="80" placeholder="Например, Алия Серикова, 10B" class="field mt-2" data-student />
-            </label>
             <label class="block">
               <span class="text-sm font-semibold">Топ-5 из официального отчёта</span>
               <textarea rows="3" maxlength="300" placeholder="Strategic, Achiever, Context, Deliberative, Discipline" class="field mt-2" data-top5-input></textarea>
@@ -215,8 +211,9 @@ const scale = [
         </div>
 
         <div class="mt-8 flex flex-col gap-3 border-t border-line pt-6 sm:flex-row sm:flex-wrap">
-          <button type="button" class="btn btn-primary" data-action="submit"><Icon name="send" size={18} /> Отправить результат</button>
+          <button type="button" class="btn btn-primary" data-action="submit"><Icon name="send" size={18} /> Уведомить наставника</button>
           <button type="button" class="btn btn-ghost" data-action="download"><Icon name="download" size={18} /> Скачать JSON</button>
+          <button type="button" class="btn btn-primary" data-action="resume" hidden>Продолжить тест</button>
           <button type="button" class="btn btn-ghost sm:ml-auto" data-action="restart"><Icon name="refresh" size={18} /> Пройти заново</button>
         </div>
         <div class="mt-4" data-submit-status role="status"></div>

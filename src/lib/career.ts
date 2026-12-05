@@ -144,8 +144,6 @@ export interface CareerInput {
 export interface CareerMatch {
   field: CareerField;
   score: number;
-  /** 0..100 relative to the best match */
-  percent: number;
   reasons: string[];
 }
 
@@ -176,6 +174,7 @@ export function careerMatches(input: CareerInput, limit = 5): CareerMatch[] {
     themeHits.forEach((t) => (score += 3 - top5.indexOf(t) * 0.3));
     const top10Hits = top10.slice(5).filter((t) => field.themes.includes(t));
     score += top10Hits.length * 1;
+    if (top10Hits.length) reasons.push(`Таланты на местах 6–10: ${top10Hits.join(', ')}`);
     if (themeHits.length) reasons.push(`Таланты из топ-5: ${themeHits.join(', ')}`);
 
     for (const [d, w] of Object.entries(field.domains) as [DomainId, number][]) score += (domainCount[d] ?? 0) * 0.35 * w;
@@ -189,11 +188,10 @@ export function careerMatches(input: CareerInput, limit = 5): CareerMatch[] {
     if (letters.length === 4) {
       const hits = field.mbti.filter((l) => letters.includes(l));
       score += hits.length * 0.8;
-      if (hits.length === field.mbti.length && hits.length > 0) reasons.push(`MBTI ${input.mbti} подходит (${hits.join('')})`);
+      if (hits.length) reasons.push(`Совпали признаки MBTI: ${hits.join(', ')}`);
     }
     return { field, score, reasons };
   }).sort((a, b) => b.score - a.score);
 
-  const best = scored[0]?.score || 1;
-  return scored.slice(0, limit).map((m) => ({ ...m, percent: Math.round((m.score / best) * 100) }));
+  return scored.filter((match) => match.score > 0).slice(0, limit);
 }
