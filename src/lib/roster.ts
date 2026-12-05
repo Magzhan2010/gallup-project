@@ -1,6 +1,7 @@
 // School-wide data for teacher pages (list, teams, analytics). RLS limits it to staff.
 import { supabase, type GardnerRow, type MbtiRow, type MemberRow, type Profile } from './supabase.ts';
 import type { DomainId } from './strengths/themes.ts';
+import { MIN_COMPLETED_ANSWERS } from './strengths/completion.ts';
 import { leadingDomain } from './teams.ts';
 
 export { buildTeams, leadingDomain } from './teams.ts';
@@ -22,7 +23,7 @@ export async function loadRoster(): Promise<RosterStudent[]> {
   const [members, profiles, attempts, mbti, gardner, official] = await Promise.all([
     db.from('members').select('email, full_name, grade, role, dls_stats'),
     db.from('profiles').select('id, email'),
-    db.from('strengths_attempts').select('user_id, created_at, ranking').order('created_at', { ascending: false }),
+    db.from('strengths_attempts').select('user_id, created_at, ranking').gte('answered_count', MIN_COMPLETED_ANSWERS).order('created_at', { ascending: false }),
     db.from('mbti_results').select('email, type, title'),
     db.from('gardner_results').select('email, scores'),
     db.from('gallup_reports').select('email, top5'),

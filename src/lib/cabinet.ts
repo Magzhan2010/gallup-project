@@ -175,11 +175,11 @@ export function gardnerBody(d: StudentData): string {
 }
 
 export function careerBody(d: StudentData, limit = 3): string {
-  if (!d.ranking.length && !d.mbti && !d.gardner) return muted('Карьерная карта строится по результатам тестов.', '/strengths', 'Пройти тест');
-  return `<ul class="space-y-3">${d.career.slice(0, limit).map((m, i) => `<li class="flex items-center gap-3">
+  if (!d.career.length) return muted('Карьерная карта строится по результатам тестов.', '/strengths', 'Пройти тест');
+  return `<ul class="space-y-3">${d.career.slice(0, limit).map((m) => `<li class="flex items-center gap-3">
       <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-paper text-xl">${m.field.emoji}</span>
-      <span class="min-w-0 flex-1"><span class="flex items-baseline justify-between gap-2"><span class="truncate font-semibold">${esc(m.field.name)}</span><span class="text-xs font-bold text-brand">${m.percent}%</span></span>
-      <span class="mt-1 block h-1.5 overflow-hidden rounded-full bg-paper"><span class="bar block h-full rounded-full bg-brand" style="--w:${m.percent}%;--i:${i}"></span></span>
+      <span class="min-w-0 flex-1"><span class="block font-semibold">${esc(m.field.name)}</span>
+      ${m.reasons[0] ? `<span class="block text-xs text-muted">${esc(m.reasons[0])}</span>` : ''}
       <span class="mt-1 block truncate text-xs text-muted">${m.field.majors.slice(0, 3).map(esc).join(', ')}</span></span></li>`).join('')}</ul>`;
 }
 

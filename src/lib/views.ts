@@ -186,12 +186,12 @@ export function dlsHtml(d: StudentData): string {
 // Career map
 // ---------------------------------------------------------------------------
 export function careerHtml(d: StudentData, limit = 3): string {
-  if (!d.ranking.length && !d.mbti && !d.gardner) {
+  if (!d.career.length) {
     return empty('Карьерная карта строится по результатам тестов. Пройди тест сильных сторон — и здесь появятся направления.', '/strengths', 'Пройти тест');
   }
   return `<div class="grid gap-4 ${limit >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'}">${d.career.slice(0, limit).map((m, i) => `
     <article class="card spotlight pop-in p-6" style="--i:${i}">
-      <div class="flex items-start justify-between"><span class="text-4xl">${m.field.emoji}</span><span class="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand">${m.percent}%</span></div>
+      <span class="text-4xl">${m.field.emoji}</span>
       <h3 class="mt-4 text-lg font-semibold">${esc(m.field.name)}</h3>
       <p class="mt-1 text-sm text-muted">${esc(m.field.description)}</p>
       ${m.reasons.length ? `<ul class="mt-4 space-y-1 text-xs text-ink/80">${m.reasons.map((r) => `<li>• ${esc(r)}</li>`).join('')}</ul>` : ''}

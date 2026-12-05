@@ -51,8 +51,6 @@ import Cabinet from '@/components/Cabinet.astro';
         <summary class="flex cursor-pointer list-none items-center gap-4 px-5 py-4">
           <span class="text-2xl">${m.field.emoji}</span>
           <span class="min-w-0 flex-1"><span class="block font-semibold">${esc(m.field.name)}</span><span class="block text-xs text-muted">${esc(m.field.description)}</span></span>
-          <span class="hidden w-40 sm:block"><span class="block h-2 overflow-hidden rounded-full bg-paper"><span class="bar block h-full rounded-full bg-brand" style="--w:${m.percent}%;--i:${i}"></span></span></span>
-          <span class="w-12 text-right text-sm font-bold tabular-nums">${m.percent}%</span>
         </summary>
         <div class="grid gap-4 px-5 pb-5 text-sm sm:grid-cols-3">
           <div><p class="font-semibold">Почему</p><ul class="mt-1 space-y-1 text-muted">${m.reasons.length ? m.reasons.map((r) => `<li>• ${esc(r)}</li>`).join('') : '<li>Совпадений немного</li>'}</ul></div>

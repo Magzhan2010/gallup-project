@@ -19,7 +19,7 @@ test('analytical profile points to tech / science, people profile to psychology'
     gardner: { logical: 90, spatial: 70, interpersonal: 30 },
   });
   assert.ok(['tech', 'science'].includes(tech[0]!.field.id), tech[0]!.field.id);
-  assert.equal(tech[0]!.percent, 100);
+  assert.ok(tech[0]!.score > 0);
   assert.ok(tech[0]!.reasons.length > 0);
 
   const people = careerMatches({
